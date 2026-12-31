@@ -29,8 +29,12 @@ feature here. The device currently has no public binary release.
 
 - Android repo loaded 1,243 pinned projects. All 14 platform patches replayed
   on the pinned source blobs and reproduced the expected postimage hashes.
+  The full platform inventory covered 35 edited and two new files, including
+  both Skia dither sources required by the fingerprint rendering path.
 - The ACK archive was reconstructed and checked against its upstream Git tree.
   The board kernel and external modules were compiled from restored sources.
+  The DT table reconstructed from source matched the boot and recovery
+  tables in the signed A317r4 target-files byte for byte.
 - The two GPU selections passed module staging. Mali produced 81 signed
   modules with 6,814 checked imports. Panfrost produced 82 with 6,876.
   One module is reserved for recovery. Panfrost shared the common kernel
@@ -38,7 +42,12 @@ feature here. The device currently has no public binary release.
 - The five board HALs and one routing file matched the pinned inputs when
   rebuilt using existing Android output headers and libraries.
 - The 6,149-file Mali profile was reconstructed from matching stock and
-  Lineage inputs. The full private profile includes 20 more files. This
+  Lineage inputs. An additional reconstruction recovered 25 of 28 Lineage
+  inputs, including IMS AIDL, from alternative local sources. Both TinyXML2
+  libraries and the SDK 31 IMS service are still needed. The 64-bit power
+  HAL preserves a compatibility stub in libpowerhal_Init. Full vendor power
+  hint behavior is unverified.
+- The full private profile includes 20 more files. This
   checkout is intended for incremental development. A complete Android
   build from empty source and output directories is still a separate test.
 

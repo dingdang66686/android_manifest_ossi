@@ -83,7 +83,13 @@ if __name__=='__main__':
         if not a.output:
             parser.error('provide a new OTA output path')
         host=Path('out/host/linux-x86/bin').resolve()
-        os.environ['PATH']=str(host)+os.pathsep+os.environ['PATH']
+        java = Path('prebuilts/jdk/jdk21/linux-x86').resolve()
+        if not (java/'bin/java').is_file():
+            raise SystemExit('Missing Android JDK 21. Run from the Android root.')
+        os.environ['JAVA_HOME'] = str(java)
+        os.environ['PATH'] = os.pathsep.join([str(host), str(java/'bin'),
+                                           str(Path('system/extras/ext4_utils').resolve()),
+                                           os.environ['PATH']])
         signed=a.output.with_suffix('.signed-target-files.zip')
         if signed.exists() or a.output.exists():
             raise SystemExit('Refusing to overwrite release outputs')

@@ -12,7 +12,12 @@ A stock phone alone is insufficient. Check the [input guide](https://github.com/
 before downloading Android. Firmware, proprietary libraries, calibration data
 and signing material are excluded.
 
-[Build guide](BUILD.md) · [Device status](STATUS.md) · [Maintenance](CONTRIBUTING.md) · [Source pins](sources.lock)
+The [alternative input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)
+describes how to recover 25 of the 28 Lineage-specific inputs using additional
+local sources and previous Android intermediates. The two TinyXML2 libraries
+and the IMS service APK still require matching A317r4 files.
+
+[简体中文](README.zh-CN.md) · [Build guide](BUILD.md) · [Device status](STATUS.md) · [Maintenance](CONTRIBUTING.md) · [Source pins](sources.lock)
 
 | Source | Purpose |
 | --- | --- |
@@ -33,6 +38,7 @@ git clone -b lineage-24.0 https://github.com/dingdang66686/android_manifest_ossi
 cd android_manifest_ossi
 python3 checkout.py
 bash test.sh
+cd ..
 ```
 
 For the full system, follow [BUILD.md](BUILD.md). The default GPU is Mali

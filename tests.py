@@ -50,6 +50,19 @@ class CheckoutTests(unittest.TestCase):
             checkout.checkout(dst, {name: pin}, None, True)
         self.assertEqual(local.read_text(), "keep")
 
+    def test_unlisted_platform_source(self):
+        repo = self.base / "project"
+        repo.mkdir()
+        checkout.git(repo, "init", "-q")
+        checkout.git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", "commit", "-qm", "fixture", "--allow-empty")
+        pin = checkout.git(repo, "rev-parse", "HEAD")
+        self.assertTrue(prepare.project_drift(repo, "1"*40, set()))
+        (repo / "new").mkdir()
+        (repo / "new/dither.cpp").write_text("local changes")
+        self.assertEqual(prepare.project_drift(repo, pin, set()), ["unlisted: new/dither.cpp"])
+        self.assertEqual(prepare.project_drift(repo, pin, {"new/dither.cpp"}), [])
+
     def test_installer(self):
         work = self.base / 'work'
         top = work / 'los/lineage-24'
@@ -76,6 +89,30 @@ class ManifestTests(unittest.TestCase):
         patches = {entry[2] for entry in all_jobs}
         self.assertEqual(patches, set((prepare.here / 'patches').glob('*.patch')))
         self.assertEqual(len(all_jobs), len(patches))
+
+    def test_new_platform_file(self):
+        blob = "7" * 40
+        header = (f"diff --git a/new.cpp b/new.cpp\nnew file mode 100644\n"
+                  f"index {prepare.EMPTY}..{blob}\n").encode()
+        files = prepare.patch_files(header, "fixture")
+        self.assertEqual(files, [("new.cpp", prepare.EMPTY, blob)])
+        for bad in (header + header, header.replace(b"100644", b"100755"),
+                    header.replace(prepare.EMPTY.encode(), b"1"*40),
+                    header.replace(blob.encode(), prepare.EMPTY.encode())):
+            with self.assertRaises(SystemExit):
+                prepare.patch_files(bad, "negative fixture")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prepare.check_files(root, files, False)
+            new = root / "new.cpp"
+            new.write_text("local changes")
+            with self.assertRaises(SystemExit):
+                prepare.check_files(root, files, False)
+            self.assertEqual(new.read_text(), "local changes")
+            new.unlink()
+            new.symlink_to(root / "missing")
+            with self.assertRaises(SystemExit):
+                prepare.check_files(root, files, False)
 
     def test_unsafe_path(self):
         for value in ('', '.', '/file', '../bad', 'a/../b', 'a//b'):

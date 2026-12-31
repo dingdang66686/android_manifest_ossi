@@ -26,6 +26,12 @@ Set `STOCK` and `LINEAGE_FILES` to absolute paths as described in the
 The two sources must remain outside the public repositories and the build
 tree. Use the same Bash session for the following steps.
 
+If your A317r4 dump is incomplete, consult the
+[alternative input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
+It requires extra sources and existing Android build intermediates, including
+libraries and generated headers. A stock dump and an empty Android output
+directory cannot provide all those inputs.
+
 ```bash
 set -e
 P="$PWD/android_manifest_ossi"
@@ -121,6 +127,17 @@ rebuild and compare five HALs and the TFA routing file after Android has
 generated headers and link inputs, follow the [hardware instructions](https://github.com/dingdang66686/android_hardware_oplus_ossi)
 and set `OSSI_REBUILD_HAL=1` and `OSSI_STOCK="$STOCK"` for the wrapper.
 Matching the private inputs is a separate check.
+
+For a release candidate, also run the platform inventory. It checks the
+checked-out commits and lists changes outside the platform patches. On a
+Mali build, check the generated graph for accidental Mesa dependencies.
+
+```bash
+python3 "$P/prepare.py" inventory "$WORK"
+if [ "$OSSI_GPU" = mali ]; then
+    bash "$D/tools/check-mali-graph.sh" "$LOS/out"
+fi
+```
 
 To compile just the kernel, DTB and modules from assembled sources, use a
 dedicated object directory. The staging step checks the module signatures,

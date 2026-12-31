@@ -18,12 +18,16 @@ credentials, device-specific data, dumps and build products out of commits.
 4. For platform changes, keep [default.xml](default.xml) and the bases in
    [platform.tsv](patches/platform.tsv) consistent. Generate a full-index
    Git diff on the exact base and update its SHA-256 in the TSV. This format
-   currently supports edits to existing files. New files, renames and mode
-   changes need matching replay tests first.
+   supports edits and new regular files with mode 100644. Include new
+   paths in the diff and check the replay. Renames, deletions and mode
+   changes require separate support.
 5. Run `python3 prepare.py replay "$WORK"` to reconstruct each touched file
    from the base Git objects and check the output blob IDs in a temporary
    directory. Run `python3 prepare.py verify "$WORK"` on the assembled
-   workspace. Reinstall changed sources in an isolated checkout.
+   workspace. Before every release run `python3 prepare.py inventory "$WORK"`.
+   It checks every pinned project HEAD, the patched files and other tracked
+   or untracked edits. Ignored build files and paths outside the platform
+   projects are excluded. Reinstall changed sources in an isolated checkout.
 6. For a new input set, update the extraction recipes and final SHA-256
    values together. Recheck both the private profile and the trimmed Mali
    graph when adding a new dependency. Never upload the extracted inputs.
