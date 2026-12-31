@@ -1,0 +1,84 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+index f189327a0e3e56c9a13a95f543514676ce9def88..20ba99668371dfce62b962c5f0ea8bd07c7eef50 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+@@ -819,21 +819,20 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+     }
+ 
+     /**
+-     * If a11y touchExplorationEnabled, play haptic to signal UDFPS scanning started.
++     * Play haptic to signal UDFPS scanning started.
++     *
++     * AOSP gates this on a11y touch exploration, so a regular press gives no feedback.
++     * OPPO stock devices vibrate on every fingerprint touch, so play it unconditionally.
+      */
+     @VisibleForTesting
+     public void playStartHaptic() {
+-        if (mAccessibilityManager.isTouchExplorationEnabled()) {
+-            if (mOverlay != null && mOverlay.getTouchOverlay() != null) {
+-                mVibrator.performHapticFeedback(
+-                        mOverlay.getTouchOverlay(),
+-                        HapticFeedbackConstants.CONTEXT_CLICK
+-                );
+-            } else {
+-                Log.e(TAG, "No haptics played. Could not obtain overlay view to perform"
+-                        + "vibration. Either the controller overlay is null or has no view");
+-            }
+-        }
++        // Play the touch feedback directly through the vibrator instead of
++        // View#performHapticFeedback().  The view-based path is silently
++        // dropped when the system touch-feedback setting is off, and the UDFPS
++        // overlay lives in its own window; on this device that meant no tick at
++        // all.  Stock OPPO always ticks when the optical sensor is touched.
++        Log.d(TAG, "playStartHaptic: hasVibrator=" + mVibrator.hasVibrator());
++        mVibrator.vibrate(VibrationEffect.EFFECT_CLICK);
+     }
+ 
+     @Override
+diff --git a/services/core/java/com/android/server/display/DisplayPowerController.java b/services/core/java/com/android/server/display/DisplayPowerController.java
+index f839a319dbc7f9c4ef1ee3bd9907f46a7936b7ab..b4e1487c9df454fdbe16b97e19c114c199e7bfb2 100644
+--- a/services/core/java/com/android/server/display/DisplayPowerController.java
++++ b/services/core/java/com/android/server/display/DisplayPowerController.java
+@@ -1966,9 +1966,16 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
+         final String displayUniqueId = mDisplayDevice.getUniqueId();
+         final HighBrightnessModeData hbmData =
+                 ddConfig != null ? ddConfig.getHighBrightnessModeData() : null;
++        // Use the display's configured minimum brightness instead of the framework's
++        // PowerManager.BRIGHTNESS_MIN. This feeds HighBrightnessModeController's min, which
++        // DisplayPowerController reports as BrightnessInfo.brightnessMinimum (the floor used by
++        // the Quick Settings / Settings sliders) and also uses to clamp auto-brightness and the
++        // applied brightness, so nothing can drop below config_screenBrightnessSettingMinimumFloat.
++        final float brightnessMin =
++                ddConfig != null ? ddConfig.getBrightnessMinimum() : PowerManager.BRIGHTNESS_MIN;
+         final DisplayDeviceInfo info = mDisplayDevice.getDisplayDeviceInfoLocked();
+         return mInjector.getHighBrightnessModeController(mHandler, info.width, info.height,
+-                displayToken, displayUniqueId, PowerManager.BRIGHTNESS_MIN,
++                displayToken, displayUniqueId, brightnessMin,
+                 PowerManager.BRIGHTNESS_MAX, hbmData,
+                 (sdrBrightness, maxDesiredHdrSdrRatio, ratioScaleFactor) ->
+                         mDisplayDeviceConfig.getHdrBrightnessFromSdr(sdrBrightness,
+diff --git a/telephony/java/android/telephony/SubscriptionManager.java b/telephony/java/android/telephony/SubscriptionManager.java
+index 0583761ff3500d663fbfcd0da5a959e5f0ada7c1..eb689608144b56a39b6491954db5dc7f783dec67 100644
+--- a/telephony/java/android/telephony/SubscriptionManager.java
++++ b/telephony/java/android/telephony/SubscriptionManager.java
+@@ -3206,6 +3206,20 @@ public class SubscriptionManager {
+         return TelephonyManager.getDefault().isNetworkRoaming(subId);
+     }
+ 
++    /**
++     * Returns a constant indicating the state of sim for the slot index.
++     *
++     * @param slotIndex Logical SIM slot index.
++     *
++     * @see TelephonyManager.SimState
++     *
++     * @hide
++     */
++    @TelephonyManager.SimState
++    public static int getSimStateForSlotIndex(int slotIndex) {
++        return TelephonyManager.getSimStateForSlotIndex(slotIndex);
++    }
++
+     /**
+      * Set a field in the subscription database. Note not all fields are supported.
+      *

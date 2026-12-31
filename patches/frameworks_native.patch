@@ -1,0 +1,352 @@
+diff --git a/libs/renderengine/Android.bp b/libs/renderengine/Android.bp
+index ba03b58ef282ab1445650ec1c0c6c5df4ca0a3cb..bf5952a81c64e0a9e10d661de5d94c4c6d86d701 100644
+--- a/libs/renderengine/Android.bp
++++ b/libs/renderengine/Android.bp
+@@ -31,7 +31,10 @@ cc_defaults {
+     cflags: [
+         "-DGL_GLEXT_PROTOTYPES",
+         "-DEGL_EGLEXT_PROTOTYPES",
+-    ],
++    ] + select(soong_config_variable("surfaceflinger", "has_mtk_udfps"), {
++        "true": ["-DMTK_IN_DISPLAY_FINGERPRINT"],
++        default: [],
++    }),
+     shared_libs: [
+         "libbase",
+         "libcrypto",
+@@ -115,7 +118,12 @@ filegroup {
+         "skia/filters/MouriMap.cpp",
+         "skia/filters/RuntimeEffectManager.cpp",
+         "skia/filters/StretchShaderFactory.cpp",
+-    ],
++    ] + select(soong_config_variable("surfaceflinger", "has_mtk_udfps"), {
++        "true": [
++            "mediatek/SkiaDitherEffect.cpp"
++        ],
++        default: [],
++    }),
+ }
+ 
+ // Used to consolidate and simplify pulling Skia & Skia deps into targets that depend on
+diff --git a/libs/renderengine/include/renderengine/LayerSettings.h b/libs/renderengine/include/renderengine/LayerSettings.h
+index 36b9a4cd53be4a293f2c2fbd799385118e8a08aa..05bad8df7a81a6bd241010dd26aded7c488d3a66 100644
+--- a/libs/renderengine/include/renderengine/LayerSettings.h
++++ b/libs/renderengine/include/renderengine/LayerSettings.h
+@@ -183,6 +183,10 @@ struct LayerSettings {
+ 
+     std::shared_ptr<gui::DisplayLuts> luts;
+ 
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    bool enableDither = false;
++#endif
++
+     std::shared_ptr<IPCServerResourceCache> renderResourceCache;
+     std::shared_ptr<RenderCommandBuffer> renderCommandBuffer;
+ 
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
+index c4b5c1f62983c5dcc023d5350e8dd842ae63e2f3..540f0c5c1b996e68cce6c406f39f753b5a2af6e5 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
+@@ -357,6 +357,9 @@ SkiaRenderEngine::SkiaRenderEngine(Threaded threaded, PixelFormat pixelFormat,
+     }
+ 
+     mCapture = std::make_unique<SkiaCapture>();
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    mSkiaDitherEffect = new SkiaDitherEffect();
++#endif
+ }
+ 
+ SkiaRenderEngine::~SkiaRenderEngine() { }
+@@ -1027,6 +1030,21 @@ void SkiaRenderEngine::drawLayersInternal(
+     if (kPrintLayerSettings) {
+         logSettings(display);
+     }
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++        bool enableDither = false;
++        float ditherAlpha = 1.0f;
++        int ditherDimLayerCnt = 0;
++        for (const auto& layer : layers) {
++            if (layer.enableDither){
++                enableDither = true;
++                ditherDimLayerCnt ++;
++                ditherAlpha = ditherAlpha*(1.0f - (float)layer.alpha);
++            }
++        }
++        if (enableDither) {
++            ALOGI("ditherAlpha %f, dim layer cnt %d", ditherAlpha, ditherDimLayerCnt);
++        }
++#endif
+     for (const auto& layer : layers) {
+         SFTRACE_FORMAT("DrawLayer: %s", layer.name.c_str());
+ 
+@@ -1435,6 +1453,32 @@ void SkiaRenderEngine::drawLayersInternal(
+ 
+             sk_sp<SkShader> shader;
+ 
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++            if (mSkiaDitherEffect != nullptr &&
++                mSkiaDitherEffect->isInitOK() &&
++                layer.enableDither) {
++                ditherDimLayerCnt --;
++                if (!isProtected() && ditherDimLayerCnt == 0) {
++                    sk_sp<SkImage>  image = activeSurface->makeImageSnapshot();
++                    sk_sp<SkShader> shader = image->makeShader(SkSamplingOptions());
++                    shader = mSkiaDitherEffect->createDitherShader(context, shader, ditherAlpha);
++                    if (shader != nullptr){
++                        paint.setShader(shader);
++                    }else {
++                        ALOGE("%s(), createDitherShader fail", __FUNCTION__);
++                    }
++                    paint.setBlendMode(SkBlendMode::kSrc);
++                    if (!bounds.isRect()) {
++                         paint.setAntiAlias(true);
++                         canvas->drawRRect(bounds, paint);
++                    } else {
++                         canvas->drawRect(bounds.rect(), paint);
++                    }
++                    skgpu::ganesh::Flush(activeSurface);
++                }
++                //continue;
++            }
++#endif
+             if (layer.source.buffer.useTextureFiltering) {
+                 shader = image->makeShader(SkTileMode::kClamp, SkTileMode::kClamp,
+                                            SkSamplingOptions(
+@@ -1451,6 +1495,23 @@ void SkiaRenderEngine::drawLayersInternal(
+                                                                           colorSpaceOptions)));
+             }
+ 
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++            if (isProtected() && mSkiaDitherEffect != nullptr &&
++                mSkiaDitherEffect->isInitOK() &&
++                enableDither &&
++                !layer.enableDither //not Dim layers
++                && ditherDimLayerCnt
++                ) {
++                shader = mSkiaDitherEffect->createDitherShader(context, shader, ditherAlpha);
++                if (shader != nullptr){
++                    paint.setShader(shader);
++                }else {
++                    ALOGE("%s(), createDitherShader fail", __FUNCTION__);
++                }
++            }
++            else { //original flow
++#endif
++
+             SkRect imageBounds;
+             matrix.mapRect(&imageBounds, SkRect::Make(image->bounds()));
+ 
+@@ -1519,6 +1580,9 @@ void SkiaRenderEngine::drawLayersInternal(
+                 paint.setColorFilter(
+                         SkColorFilters::Matrix(colorMatrix, kDisplayColorTransformClamp));
+             }
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++            }// original flow
++#endif
+         } else {
+             SFTRACE_NAME("DrawColor");
+             const auto color = layer.source.solidColor;
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.h b/libs/renderengine/skia/SkiaRenderEngine.h
+index 25f3038a751e10bad9e5a4668ab80f8c91812438..ed6acbcc881584db84f59bb6a5104b1083b8c28b 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.h
++++ b/libs/renderengine/skia/SkiaRenderEngine.h
+@@ -50,6 +50,9 @@
+ #include "filters/MouriMap.h"
+ #include "filters/RuntimeEffectManager.h"
+ #include "filters/StretchShaderFactory.h"
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++#include "../mediatek/SkiaDitherEffect.h"
++#endif
+ 
+ class SkData;
+ 
+@@ -93,6 +96,9 @@ public:
+     void ensureContextsCreated();
+ 
+ protected:
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    SkiaDitherEffect * mSkiaDitherEffect = nullptr;
++#endif
+     // This is so backends can stop the generic rendering state first before cleaning up
+     // backend-specific state. SkiaGpuContexts are invalid after invocation.
+     void finishRenderingAndAbandonContexts();
+diff --git a/libs/renderengine/skia/VulkanInterface.cpp b/libs/renderengine/skia/VulkanInterface.cpp
+index 6bc9b502184e9b484d52bcc04a6c8be6903b4399..194d81c76f1285c68d35c585be9b2def6d744472 100644
+--- a/libs/renderengine/skia/VulkanInterface.cpp
++++ b/libs/renderengine/skia/VulkanInterface.cpp
+@@ -539,15 +539,28 @@ void VulkanInterface::init(bool protectedContent) {
+     VK_CHECK(vkCreateDevice(physicalDevice, &deviceInfo, nullptr, &device));
+     ALOGD("Trying to create Vk device with protectedContent=%d (success)", protectedContent);
+ 
+-    VkQueue graphicsQueue;
++    VkQueue graphicsQueue = VK_NULL_HANDLE;
+     VK_GET_DEV_PROC(device, GetDeviceQueue2);
+     const VkDeviceQueueInfo2 deviceQueueInfo2 = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_INFO_2, nullptr,
+                                                  deviceQueueCreateFlags,
+                                                  (uint32_t)graphicsQueueIndex, 0};
+     vkGetDeviceQueue2(device, &deviceQueueInfo2, &graphicsQueue);
++    if (graphicsQueue == VK_NULL_HANDLE && deviceQueueCreateFlags == 0) {
++        // Some Vulkan 1.1 drivers (e.g. ARM Mali r32p1) return VK_NULL_HANDLE from
++        // vkGetDeviceQueue2 even for non-protected queues. Fall back to vkGetDeviceQueue,
++        // which is the same lookup for non-protected queues.
++        ALOGW("%s: vkGetDeviceQueue2 returned a null queue, falling back to vkGetDeviceQueue",
++              __func__);
++        VK_GET_DEV_PROC(device, GetDeviceQueue);
++        vkGetDeviceQueue(device, (uint32_t)graphicsQueueIndex, 0, &graphicsQueue);
++    }
+ 
+     VK_GET_DEV_PROC(device, DeviceWaitIdle);
+     VK_GET_DEV_PROC(device, DestroyDevice);
++    if (graphicsQueue == VK_NULL_HANDLE) {
++        vkDestroyDevice(device, nullptr);
++        BAIL("No graphics queue for the requested flags");
++    }
+     mFuncs.vkDeviceWaitIdle = vkDeviceWaitIdle;
+     mFuncs.vkDestroyDevice = vkDestroyDevice;
+ 
+diff --git a/services/surfaceflinger/Android.bp b/services/surfaceflinger/Android.bp
+index f69e5bc1ab7ebb92167ebb13f30f1c547182ec90..815a1e13487a4f2b6812fc0eaecf01815d01d0c0 100644
+--- a/services/surfaceflinger/Android.bp
++++ b/services/surfaceflinger/Android.bp
+@@ -104,7 +104,10 @@ cc_defaults {
+         "-Wthread-safety",
+         "-Wunreachable-code",
+         "-Wunused",
+-    ],
++    ] + select(soong_config_variable("surfaceflinger", "has_mtk_udfps"), {
++        "true": ["-DMTK_IN_DISPLAY_FINGERPRINT"],
++        default: [],
++    }),
+ }
+ 
+ cc_defaults {
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/LayerFE.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/LayerFE.h
+index 311c37b2c8ffa207dd44dbed39130b00af77b11b..d1f3cc8f6c6661fcb54314043776c5ea8673bac0 100644
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/LayerFE.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/LayerFE.h
+@@ -143,6 +143,14 @@ public:
+         int32_t sequence = -1;
+     };
+ 
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    struct Dither {
++        bool checked {false};
++        bool enabled {false};
++    };
++    Dither mDither;
++#endif
++
+     // Describes the states of the release fence. Checking the states allows checks
+     // to ensure that set_value() is not called on the same promise multiple times,
+     // and can indicate if the promise has been fulfilled.
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+index 28250e0b07fc0c4c6ac1797420c9a6b4b3174f37..e5e638a2fa1461b7eb62bf9e83739eca9f2cd286 100644
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -24,7 +24,9 @@
+ #include <compositionengine/LayerFE.h>
+ #include <compositionengine/LayerFECompositionState.h>
+ #include <compositionengine/RenderSurface.h>
++#ifndef MTK_IN_DISPLAY_FINGERPRINT
+ #include <compositionengine/UdfpsExtension.h>
++#endif
+ #include <compositionengine/impl/HwcAsyncWorker.h>
+ #include <compositionengine/impl/Output.h>
+ #include <compositionengine/impl/OutputCompositionState.h>
+@@ -1006,9 +1008,14 @@ void Output::writeCompositionState(const compositionengine::CompositionRefreshAr
+ 
+ compositionengine::OutputLayer* Output::findLayerRequestingBackgroundComposition() const {
+     compositionengine::OutputLayer* layerRequestingBgComposition = nullptr;
++
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    for (auto* layer : getOutputLayersOrderedByZ()) {
++#else
+     for (size_t i = 0; i < getOutputLayerCount(); i++) {
+         compositionengine::OutputLayer* layer = getOutputLayerOrderedByZByIndex(i);
+         compositionengine::OutputLayer* nextLayer = getOutputLayerOrderedByZByIndex(i + 1);
++#endif
+ 
+         const auto* compState = layer->getLayerFE().getCompositionState();
+ 
+@@ -1031,6 +1038,7 @@ compositionengine::OutputLayer* Output::findLayerRequestingBackgroundComposition
+             layerRequestingBgComposition = layer;
+         }
+ 
++#ifndef MTK_IN_DISPLAY_FINGERPRINT
+         // If the next layer is the Udfps touched layer, enable client composition for it
+         // because that somehow leads to the Udfps touched layer getting device composition
+         // consistently.
+@@ -1039,6 +1047,7 @@ compositionengine::OutputLayer* Output::findLayerRequestingBackgroundComposition
+             layerRequestingBgComposition = layer;
+             break;
+         }
++#endif
+     }
+     return layerRequestingBgComposition;
+ }
+@@ -1583,6 +1592,19 @@ std::vector<LayerFE::LayerSettings> Output::generateClientCompositionRequests(
+ 
+         const Region clip(viewportRegion.intersect(layerState.visibleRegion));
+         ALOGV("Layer: %s", layerFE.getDebugName());
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++#define DITHER_LAYER_NAME " SurfaceView[UdfpsControllerOverlay](BLAST)"
++    if (!layerFE.mDither.checked){
++        layerFE.mDither.enabled = false;
++        ALOGV("Dither is off");
++        std::string layerName = layerFE.getDebugName();
++        if (layerName.find(DITHER_LAYER_NAME) != std::string::npos) {
++            layerFE.mDither.enabled = true;
++            ALOGV("Dither is on");
++        }
++        layerFE.mDither.checked = true;
++    }
++#endif
+         if (clip.isEmpty()) {
+             ALOGV("  Skipping for empty clip");
+             firstLayer = false;
+diff --git a/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp b/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
+index 4c749656d92cfc68c38c459a42a20291cfe631a1..95bfb3c754fd50d212826009aa6629cd04231aa5 100644
+--- a/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp
+@@ -21,7 +21,9 @@
+ #include <compositionengine/DisplayColorProfile.h>
+ #include <compositionengine/LayerFECompositionState.h>
+ #include <compositionengine/Output.h>
++#ifndef MTK_IN_DISPLAY_FINGERPRINT
+ #include <compositionengine/UdfpsExtension.h>
++#endif
+ #include <compositionengine/impl/HwcBufferCache.h>
+ #include <compositionengine/impl/OutputCompositionState.h>
+ #include <compositionengine/impl/OutputLayer.h>
+@@ -759,6 +761,9 @@ void OutputLayer::writeOutputDependentGeometryStateToHWC(HWC2::Layer* hwcLayer,
+               sourceCrop.bottom, to_string(error).c_str(), static_cast<int32_t>(error));
+     }
+ 
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    if (auto error = hwcLayer->setZOrder(z); error != hal::Error::NONE) {
++#else
+     uint32_t z_udfps = z;
+     if ((strncmp(getLayerFE().getDebugName(), UDFPS_LAYER_NAME, strlen(UDFPS_LAYER_NAME)) == 0) ||
+         (strncmp(getLayerFE().getDebugName(), UDFPS_BIOMETRIC_PROMPT_LAYER_NAME,
+@@ -771,6 +776,7 @@ void OutputLayer::writeOutputDependentGeometryStateToHWC(HWC2::Layer* hwcLayer,
+     }
+ 
+     if (auto error = hwcLayer->setZOrder(z_udfps); error != hal::Error::NONE) {
++#endif
+         ALOGE("[%s] Failed to set Z %u: %s (%d)", getLayerFE().getDebugName(), z,
+               to_string(error).c_str(), static_cast<int32_t>(error));
+     }
+diff --git a/services/surfaceflinger/LayerFE.cpp b/services/surfaceflinger/LayerFE.cpp
+index 32c3f3888e7ce9039253d756a84edd7e10a93f61..e391710d8fe5ad7273575597b55546e4edcfc188 100644
+--- a/services/surfaceflinger/LayerFE.cpp
++++ b/services/surfaceflinger/LayerFE.cpp
+@@ -194,6 +194,9 @@ std::optional<compositionengine::LayerFE::LayerSettings> LayerFE::prepareClientC
+     // Record the name of the layer for debugging further down the stack.
+     layerSettings.name = mSnapshot->name;
+     layerSettings.luts = mSnapshot->luts ? mSnapshot->luts : targetSettings.luts;
++#ifdef MTK_IN_DISPLAY_FINGERPRINT
++    layerSettings.enableDither = mDither.enabled;
++#endif
+ 
+     layerSettings.renderCommandBuffer = mSnapshot->renderCommandBuffer;
+     layerSettings.renderResourceCache = mSnapshot->renderResourceCache;

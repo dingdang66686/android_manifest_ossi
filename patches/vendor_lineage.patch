@@ -1,0 +1,16 @@
+diff --git a/tools/clean_headers.sh b/tools/clean_headers.sh
+index 3a12160ca13e86048391c781787331ed913e93d9..2a3132b0e456e2e12458ce99cbf595061c8bd441 100755
+--- a/tools/clean_headers.sh
++++ b/tools/clean_headers.sh
+@@ -7,3 +7,11 @@ export ANDROID_BUILD_TOP="$PWD"
+     "$1/usr/include/asm/signal.h" \
+     "$1/usr/include/asm-generic/signal.h" \
+     "$1/usr/include/linux/eventpoll.h"
++
++# One arm64 UAPI export is shared by 32-bit and 64-bit vendor libraries.
++# Let 32-bit Bionic supply its own signal frame layout.
++sigcontext="$1/usr/include/asm/sigcontext.h"
++if [[ -f "$sigcontext" ]] && grep -q 'struct fpsimd_context {' "$sigcontext"; then
++    sed -i '1i#if defined(__arm__)\n#include_next <asm/sigcontext.h>\n#else
++            $a#endif' "$sigcontext"
++fi

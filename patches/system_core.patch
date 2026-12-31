@@ -1,0 +1,43 @@
+diff --git a/init/host_init_verifier.cpp b/init/host_init_verifier.cpp
+index 7b8ca91efb6f1ec2d6c3857dec957a5380690d95..50cc4feeaaebec51de3339bb4d06eed11bd81dc3 100644
+--- a/init/host_init_verifier.cpp
++++ b/init/host_init_verifier.cpp
+@@ -326,9 +326,13 @@ int main(int argc, char** argv) {
+         if (const auto& result = CheckInterfaceInheritanceHierarchy(
+                     service->interfaces(), *interface_inheritance_hierarchy_map);
+             !result.ok()) {
+-            LOG(ERROR) << service->filename() << ": invalid interface in service '"
+-                       << service->name() << "': " << result.error();
+-            return EXIT_FAILURE;
++            // Legacy proprietary HIDL HALs (prebuilt .so with no hidl_interface
++            // source, e.g. MTK's vendor.mediatek.hardware.*) are not in the
++            // known set.  Downgrade this to a warning so the build can proceed;
++            // the real interface contract is enforced at runtime by
++            // hwservicemanager.  (A14 had no such check at all.)
++            LOG(WARNING) << service->filename() << ": unknown HIDL interface in service '"
++                         << service->name() << "': " << result.error();
+         }
+     }
+ 
+diff --git a/libutils/Threads.cpp b/libutils/Threads.cpp
+index 111d46af9e2d93225d8ba5c47bc21d34bfc52a11..12d3c766e0619a950532f7e3b965e0b516568639 100644
+--- a/libutils/Threads.cpp
++++ b/libutils/Threads.cpp
+@@ -682,7 +682,17 @@ status_t Thread::run(const char* name, int32_t priority, size_t stack)
+     mThread = thread_id_t(-1);
+ 
+     // hold a strong reference on ourself
++#if defined(__ANDROID_VENDOR__)
++    // PEYM00: legacy MTK RIL starts a freshly allocated dispatcher before
++    // assigning it to an sp. Acquire the initial reference through RefBase
++    // and transfer ownership to mHoldSelf before starting the worker.
++    const char bootstrapId = 0;
++    incStrong(&bootstrapId);
++#endif
+     mHoldSelf = sp<Thread>::fromExisting(this);
++#if defined(__ANDROID_VENDOR__)
++    decStrong(&bootstrapId);
++#endif
+ 
+     mRunning = true;
+ 

@@ -1,0 +1,42 @@
+diff --git a/src/java/com/android/internal/telephony/RadioModemProxy.java b/src/java/com/android/internal/telephony/RadioModemProxy.java
+index 61ce7eaa1d7acea05126250d31617c39b211f059..4d1a175af26ae8732b2f5b688ddec5518da00cbd 100644
+--- a/src/java/com/android/internal/telephony/RadioModemProxy.java
++++ b/src/java/com/android/internal/telephony/RadioModemProxy.java
+@@ -274,7 +274,8 @@ public class RadioModemProxy extends RadioServiceProxy {
+                     new android.hardware.radio.V1_0.RadioCapability();
+             halRc.session = rc.getSession();
+             halRc.phase = rc.getPhase();
+-            halRc.raf = rc.getRadioAccessFamily();
++            // Convert framework network-type bits to the HIDL RadioAccessFamily mask.
++            halRc.raf = RILUtils.convertToHalRadioAccessFamily(rc.getRadioAccessFamily());
+             halRc.logicalModemUuid = RILUtils.convertNullToEmptyString(rc.getLogicalModemUuid());
+             halRc.status = rc.getStatus();
+             mRadioProxy.setRadioCapability(serial, halRc);
+diff --git a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+index 457f121fae4645458feb630a2bdbca4973a4b742..18e9e695ddd858f25f37743904dc0c5e3b72b89a 100644
+--- a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
++++ b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+@@ -3634,13 +3634,18 @@ public class SubscriptionManagerService extends ISub.Stub {
+      * Remap Radio Access Family if needed.
+      */
+     private void remapRafIfApplicable() {
+-        boolean applicable = mSlotIndexToSubId.containsValue(getDefaultDataSubId());
+-        if (!applicable) return;
++        int dds = getDefaultDataSubId();
++        if (!mSlotIndexToSubId.containsValue(dds)) return;
+         ProxyController proxyController = ProxyController.getInstance();
+-        RadioAccessFamily[] rafs = new RadioAccessFamily[mTelephonyManager.getActiveModemCount()];
++        int count = mTelephonyManager.getActiveModemCount();
++        // PEYM00 only. Both MTK stacks already have NR and LTE. Moving the
++        // GPRS bit tears down both IMS PDNs. PhoneSwitcher still selects DDS.
++        if (count == 2 && proxyController.getMinRafSupported() == 0x89004
++                && proxyController.getMaxRafSupported() == 0x89005) return;
++        int slot = getSlotIndex(dds);
++        RadioAccessFamily[] rafs = new RadioAccessFamily[count];
+         for (int phoneId = 0; phoneId < rafs.length; phoneId++) {
+-            int raf = mSlotIndexToSubId.getOrDefault(phoneId,
+-                    SubscriptionManager.INVALID_SUBSCRIPTION_ID) == getDefaultDataSubId()
++            int raf = phoneId == slot
+                     ? proxyController.getMaxRafSupported() : proxyController.getMinRafSupported();
+             rafs[phoneId] = new RadioAccessFamily(phoneId, raf);
+         }

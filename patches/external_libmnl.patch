@@ -1,0 +1,17 @@
+diff --git a/Android.bp b/Android.bp
+index 23515440af725aed0257340cb1041154a45e78bd..705be783ec69a5c5e86c50dd18bd2b576cfdde74 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -23,9 +23,8 @@ cc_library_shared {
+         "-Werror",
+         "-Wno-gnu-pointer-arith",
+     ],
+-    vendor_available: true,
+-
+-    // b/479773959: Restrict visibility once Soong support is available.
+-    // For now, use __subpackages__ to unblock development.
++    // K9 ossi: the vendor image ships a proprietary MTK libmnl.so (AGPS/BEE, used
++    // by mnld) at vendor/lib64/libmnl.so. Keep this AOSP module platform-only so it
++    // does not emit a conflicting vendor install path.
+     visibility: ["//vendor:__subpackages__"],
+ }

@@ -1,0 +1,23 @@
+diff --git a/graphics/composer/2.3/default/android.hardware.graphics.composer@2.3-service.rc b/graphics/composer/2.3/default/android.hardware.graphics.composer@2.3-service.rc
+index d3835a41210bc46ddd25fb45ea2d2f854aaa73a3..4a861925480305f4ae99fde767b308614933431c 100644
+--- a/graphics/composer/2.3/default/android.hardware.graphics.composer@2.3-service.rc
++++ b/graphics/composer/2.3/default/android.hardware.graphics.composer@2.3-service.rc
+@@ -4,4 +4,4 @@ service vendor.hwcomposer-2-3 /vendor/bin/hw/android.hardware.graphics.composer@
+     group graphics drmrpc
+     capabilities SYS_NICE
+     onrestart restart surfaceflinger
+-    task_profiles ServiceCapacityLow
++    task_profiles SFMainPolicy
+diff --git a/power/aidl/default/Android.bp b/power/aidl/default/Android.bp
+index e934bc501873aa362ff542171d1c1f1ba61c54a4..4926b9183051c746bb07910638855ef79309f137 100644
+--- a/power/aidl/default/Android.bp
++++ b/power/aidl/default/Android.bp
+@@ -26,7 +26,7 @@ cc_binary {
+     defaults: ["android.hardware.power-ndk_shared"],
+     relative_install_path: "hw",
+     init_rc: [":android.hardware.power.rc"],
+-    vintf_fragments: ["power-default.xml"],
++    vintf_fragments: [":android.hardware.power.xml"],
+     vendor: true,
+     shared_libs: [
+         "android.hardware.common-V2-ndk",

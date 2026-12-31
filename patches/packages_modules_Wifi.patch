@@ -1,0 +1,13 @@
+diff --git a/apex/Android.bp b/apex/Android.bp
+index 42f9e2a8df47d32e48bf8c64d9cd84032911510b..782a99969ec639f4c2f732af923bcc1bfac5f94c 100644
+--- a/apex/Android.bp
++++ b/apex/Android.bp
+@@ -174,7 +174,7 @@ cc_prebuilt_binary {
+         "keystore2_use_latest_aidl_ndk_shared",
+     ],
+ 
+-    prefer: true,
++    prefer: false,
+     enabled: false,
+ 
+     arch: {

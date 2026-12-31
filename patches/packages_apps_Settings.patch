@@ -1,0 +1,97 @@
+diff --git a/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java b/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
+index 9acf6c1125f9b59b392edd9dcfa0485c3393486a..8fe309fa8887ba50d72d1a6376ffcba7f5e38673 100644
+--- a/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
++++ b/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
+@@ -17,8 +17,10 @@
+ 
+ package com.android.settings.display;
+ 
++import android.content.ContentResolver;
+ import android.content.Context;
+ import android.hardware.display.DisplayManager;
++import android.os.Build;
+ import android.os.Handler;
+ import android.provider.DeviceConfig;
+ import android.provider.Settings;
+@@ -53,6 +55,7 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+     private final IDeviceConfigChange mOnDeviceConfigChange;
+     private final DeviceConfigDisplaySettings mDeviceConfigDisplaySettings;
+     private ListPreference mListPreference;
++    private boolean mUseRatePresets;
+ 
+     private List<String> mEntries = new ArrayList<>();
+     private List<String> mValues = new ArrayList<>();
+@@ -92,6 +95,20 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+                             : String.format(Locale.US, "%.02f", m.getRefreshRate()));
+                 }
+             }
++            // Only the ossi two-mode panel uses a single control for both bounds.
++            mUseRatePresets = "ossi".equals(Build.DEVICE) && mValues.size() == 2
++                    && Math.round(modes[0].getRefreshRate()) == 120
++                    && "60.00".equals(mValues.get(1))
++                    && !context.getResources().getBoolean(R.bool.config_show_min_refresh_rate_switch);
++            if (mUseRatePresets) {
++                mEntries = Arrays.asList(
++                        context.getString(R.string.screen_refresh_rate_displayed_text, "60"),
++                        context.getString(R.string.time_format_automatic) + " ("
++                                + context.getString(R.string.screen_refresh_rate_displayed_text,
++                                        "60 / 120") + ")",
++                        context.getString(R.string.screen_refresh_rate_displayed_text, "120"));
++                mValues = Arrays.asList("60", "auto", "120");
++            }
+         }
+     }
+ 
+@@ -100,6 +117,11 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+         super.displayPreference(screen);
+ 
+         mListPreference = screen.findPreference(getPreferenceKey());
++        if (mUseRatePresets) {
++            mListPreference.setPersistent(false);
++            mListPreference.setTitle(R.string.external_display_refresh_rate_title);
++            mListPreference.setDialogTitle(R.string.external_display_refresh_rate_title);
++        }
+         mListPreference.setEntries(mEntries.toArray(new String[mEntries.size()]));
+         mListPreference.setEntryValues(mValues.toArray(new String[mValues.size()]));
+     }
+@@ -117,6 +139,15 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+     public void updateState(Preference preference) {
+         final float currentValue = Settings.System.getFloat(mContext.getContentResolver(),
+                 Settings.System.PEAK_REFRESH_RATE, getDefaultPeakRefreshRate());
++        if (mUseRatePresets) {
++            // Read the user's vote, never the mode temporarily chosen for idle or thermal limits.
++            float min = Settings.System.getFloat(mContext.getContentResolver(),
++                    Settings.System.MIN_REFRESH_RATE, 0f);
++            int preset = min > 60.01f ? 2 : currentValue > 0 && currentValue <= 60.01f ? 0 : 1;
++            mListPreference.setValueIndex(preset);
++            mListPreference.setSummary(mEntries.get(preset));
++            return;
++        }
+         int index = mListPreference.findIndexOfValue(
+                 String.format(Locale.US, "%.02f", currentValue));
+         if (index < 0) index = 0;
+@@ -126,6 +157,24 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+ 
+     @Override
+     public boolean onPreferenceChange(Preference preference, Object newValue) {
++        if (mUseRatePresets) {
++            if (!mValues.contains(newValue)) return false;
++            ContentResolver cr = mContext.getContentResolver();
++            // DisplayModeDirector resolves Infinity to the actual highest supported rate.
++            // Raise the upper bound first, or lower the floor first when switching to 60.
++            boolean saved;
++            if ("60".equals(newValue)) {
++                saved = Settings.System.putFloat(cr, Settings.System.MIN_REFRESH_RATE, 60f)
++                        && Settings.System.putFloat(cr, Settings.System.PEAK_REFRESH_RATE, 60f);
++            } else {
++                saved = Settings.System.putFloat(cr, Settings.System.PEAK_REFRESH_RATE,
++                        Float.POSITIVE_INFINITY)
++                        && Settings.System.putFloat(cr, Settings.System.MIN_REFRESH_RATE,
++                                "120".equals(newValue) ? Float.POSITIVE_INFINITY : 0f);
++            }
++            updateState(preference);
++            return saved;
++        }
+         Settings.System.putFloat(mContext.getContentResolver(), Settings.System.PEAK_REFRESH_RATE,
+                 Float.valueOf((String) newValue));
+         updateState(preference);

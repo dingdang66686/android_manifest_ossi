@@ -1,0 +1,27 @@
+diff --git a/wpa_supplicant/Android.bp b/wpa_supplicant/Android.bp
+index 55f7ae8c2a956a2167009eb807b0ee3b2e9b7ead..0ae76695b559b151842ae335c32c80783d026e26 100644
+--- a/wpa_supplicant/Android.bp
++++ b/wpa_supplicant/Android.bp
+@@ -1510,6 +1510,10 @@ cc_defaults {
+ cc_binary {
+     name: "wpa_cli",
+     proprietary: true,
++    // The stock MTK wpa_cli (with the legacy sk_dup BoringSSL symbol) is shipped
++    // by the device via PRODUCT_COPY_FILES; disable the AOSP build rule so it no
++    // longer collides with that copy in installs-lineage_ossi.mk.
++    installable: false,
+     srcs: [
+         "wpa_cli.c",
+         "src/common/cli.c",
+@@ -1550,6 +1554,11 @@ soong_config_module_type {
+ wpa_supplicant_cc_binary {
+     name: "wpa_supplicant",
+     proprietary: true,
++    // The stock MTK wpa_supplicant (patched with a DT_NEEDED on
++    // libwpa_sk_dup_compat.so) is shipped by the device via PRODUCT_COPY_FILES;
++    // disable the AOSP build rule so it no longer collides with that copy in
++    // installs-lineage_ossi.mk.
++    installable: false,
+     relative_install_path: "hw",
+     // vintf_fragments: wpa_supplicant only
+     // vintf_fragments: ["aidl/android.hardware.wifi.supplicant.xml"],

@@ -1,0 +1,58 @@
+diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
+index 335d3d8f2e5ec8cf7a7c051ba6acd302374cd677..ae70bf6ea7bbc85f261b0edb458f9d8c1413d0ec 100644
+--- a/cmd/soong_build/main.go
++++ b/cmd/soong_build/main.go
+@@ -22,6 +22,8 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
++	"runtime/debug"
++	"strconv"
+ 	"strings"
+ 	"time"
+ 
+@@ -329,6 +331,24 @@ func main() {
+ 
+ 	availableEnv := parseAvailableEnv()
+ 
++	// LOCAL PATCH (ossi/K9): bound soong_build's Go heap so the analyze phase
++	// fits on the 20GB WSL build host instead of OOMing or thrashing swap.
++	// Tunable via SOONG_MEMORY_LIMIT_MB / SOONG_GC_PERCENT in the available env.
++	memLimitMB := 12288
++	if v := availableEnv["SOONG_MEMORY_LIMIT_MB"]; v != "" {
++		if n, err := strconv.Atoi(v); err == nil && n > 0 {
++			memLimitMB = n
++		}
++	}
++	debug.SetMemoryLimit(int64(memLimitMB) * 1024 * 1024)
++	gcPercent := 50
++	if v := availableEnv["SOONG_GC_PERCENT"]; v != "" {
++		if n, err := strconv.Atoi(v); err == nil && n >= -1 {
++			gcPercent = n
++		}
++	}
++	debug.SetGCPercent(gcPercent)
++
+ 	if availableEnv["SOONG_ENFORCE_NO_REANALYSIS"] == "true" {
+ 		fmt.Fprintln(os.Stderr, "Reanalysis will run due to build graph or product configuration change.")
+ 		os.Exit(1)
+diff --git a/ui/build/build.go b/ui/build/build.go
+index bf1c93b3162056dd001e19113f9225a21b92da33..2a14c07fae7f6677427abb7dd748b7ed921ade18 100644
+--- a/ui/build/build.go
++++ b/ui/build/build.go
+@@ -302,7 +302,14 @@ func Build(ctx Context, config Config) {
+ 	// checkCaseSensitivity issues a warning if a case-insensitive file system is being used.
+ 	checkCaseSensitivity(ctx, config)
+ 
+-	SetupPath(ctx, config)
++	// K9 local WSL workaround: on virtiofs/drvfs the path_interposer cannot
++	// create its AF_UNIX log socket (EPERM). When K9_USE_LITE_PATH is set,
++	// use the socket-less lite setup instead (same hermetic $PATH, no logging).
++	if os.Getenv("K9_USE_LITE_PATH") != "" {
++		SetupLitePath(ctx, config, os.TempDir())
++	} else {
++		SetupPath(ctx, config)
++	}
+ 	mapsCh := QueryEarlyReleaseConfig(ctx, config)
+ 
+ 	what := evaluateWhatToRun(config, ctx.Verboseln)

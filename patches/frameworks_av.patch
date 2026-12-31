@@ -1,0 +1,77 @@
+diff --git a/media/module/foundation/AHandler.cpp b/media/module/foundation/AHandler.cpp
+index d8b0aaf2a3a7edd8494e7dc2cf21fe5f0ee28ef5..83cdf270f32577f14ca3360966bb3d7e1705b071 100644
+--- a/media/module/foundation/AHandler.cpp
++++ b/media/module/foundation/AHandler.cpp
+@@ -41,18 +41,30 @@ void AHandler::deliverMessage(const sp<AMessage> &msg) {
+ }
+ 
+ void AHandler::setDeliveryStatus(bool delivering, uint32_t what, int64_t startUs) {
++#if !defined(__ANDROID_VNDK__)
+     AutoMutex autoLock(mLock);
+     mDeliveringMessage = delivering;
+     mCurrentMessageWhat = what;
+     mCurrentMessageStartTimeUs = startUs;
++#else
++    (void)delivering;
++    (void)what;
++    (void)startUs;
++#endif
+ }
+ 
+ void AHandler::getDeliveryStatus(bool& delivering, uint32_t& what, int64_t& durationUs) {
++#if !defined(__ANDROID_VNDK__)
+     AutoMutex autoLock(mLock);
+     delivering = mDeliveringMessage;
+     what = mCurrentMessageWhat;
+     durationUs = mCurrentMessageStartTimeUs == 0 ?
+             0 : ALooper::GetNowUs() - mCurrentMessageStartTimeUs;
++#else
++    delivering = false;
++    what = 0;
++    durationUs = 0;
++#endif
+ }
+ 
+ }  // namespace android
+diff --git a/media/module/foundation/include/media/stagefright/foundation/AHandler.h b/media/module/foundation/include/media/stagefright/foundation/AHandler.h
+index c9e4f69aa8ddbd840e3d14007b6bb1c8fbfda017..eab0a2f5471c5dd0916a275629095d8e1216defd 100644
+--- a/media/module/foundation/include/media/stagefright/foundation/AHandler.h
++++ b/media/module/foundation/include/media/stagefright/foundation/AHandler.h
+@@ -30,10 +30,13 @@ struct AHandler : public RefBase {
+     AHandler()
+         : mID(0),
+           mVerboseStats(false),
+-          mMessageCounter(0),
+-          mDeliveringMessage(false),
+-          mCurrentMessageWhat(0),
+-          mCurrentMessageStartTimeUs(0){
++          mMessageCounter(0)
++#if !defined(__ANDROID_VNDK__)
++          , mDeliveringMessage(false),
++            mCurrentMessageWhat(0),
++            mCurrentMessageStartTimeUs(0)
++#endif
++    {
+     }
+ 
+     ALooper::handler_id id() const {
+@@ -72,10 +75,19 @@ private:
+     uint64_t mMessageCounter;
+     KeyedVector<uint32_t, uint32_t> mMessages;
+ 
++    // NOTE: AHandler is part of the VNDK-SP ABI. Android 14 (v34/v35) added
++    // the delivery-status members below, which grows the class. Android 13
++    // (v33) vendor blobs subclass AHandler and allocate the smaller v33
++    // layout, so a v34+ base constructor would write past their allocation
++    // and corrupt the mutex (observed as a codec2 C2MtkComponent::release()
++    // deadlock). Keep the vendor/VNDK layout identical to v33; the delivery
++    // status accessors below become no-ops in the VNDK variant.
++#if !defined(__ANDROID_VNDK__)
+     Mutex mLock;
+     bool mDeliveringMessage;
+     uint32_t  mCurrentMessageWhat;
+     int64_t mCurrentMessageStartTimeUs;
++#endif
+ 
+     void deliverMessage(const sp<AMessage> &msg);
+ 

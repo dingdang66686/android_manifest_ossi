@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pk8
+*.pem
+*.img
+*.zip
+*.jks
+*.keystore

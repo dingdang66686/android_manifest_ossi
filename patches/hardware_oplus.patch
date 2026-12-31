@@ -1,0 +1,174 @@
+diff --git a/hidl/fingerprint/Android.bp b/hidl/fingerprint/Android.bp
+index 65883a5819ee7ff2c915915d26eac086e0fdb084..a5be2f2acfa8c6bf9c49e8479e17ecc48e3f2095 100644
+--- a/hidl/fingerprint/Android.bp
++++ b/hidl/fingerprint/Android.bp
+@@ -12,6 +12,7 @@ cc_binary {
+     shared_libs: [
+         "libbase",
+         "libhidlbase",
++        "liblog",
+         "libutils",
+         "android.hardware.biometrics.fingerprint@2.1",
+         "android.hardware.biometrics.fingerprint@2.2",
+@@ -38,9 +39,12 @@ cc_library_static {
+     include_dirs: [
+         "frameworks/native/services/surfaceflinger/CompositionEngine/include",
+     ],
+-    header_libs: [
+-        "generated_kernel_headers",
+-    ],
++    // NOTE(local): upstream depends on "generated_kernel_headers", which runs
++    // `make headers_install` against TARGET_KERNEL_SOURCE. This device does not
++    // keep the kernel source in-tree (the kernel is built separately as a
++    // prebuilt Image.gz), so that target fails. The only header it needs is
++    // <drm/sde_drm.h>, included behind __has_include, and the fallback values
++    // are used on MTK anyway. Drop the dependency.
+ }
+ 
+ prebuilt_usr_keylayout {
+diff --git a/hidl/fingerprint/BiometricsFingerprint.cpp b/hidl/fingerprint/BiometricsFingerprint.cpp
+index 6ce2b695e9aa12b509b80cf21d14c2057f355367..9b9468999e86fc7a6983762bfacc982842cc7d4f 100644
+--- a/hidl/fingerprint/BiometricsFingerprint.cpp
++++ b/hidl/fingerprint/BiometricsFingerprint.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include "BiometricsFingerprint.h"
+ 
++#include <unistd.h>
++
+ namespace android {
+ namespace hardware {
+ namespace biometrics {
+@@ -27,7 +29,24 @@ namespace implementation {
+ 
+ BiometricsFingerprint::BiometricsFingerprint()
+     : mOplusDisplayFd(open("/dev/oplus_display", O_RDWR)) {
+-    mOplusBiometricsFingerprint = IOplusBiometricsFingerprint::getService();
++    // The stock OPPO vendor HAL also registers the standard
++    // android.hardware.biometrics.fingerprint@2.1 interface, and
++    // hwservicemanager lets the *last* registrant win for a given lookup.
++    // If this wrapper registers before the vendor HAL does, the framework
++    // binds to the stock HAL instead, whose setNotify() returns 0 unless the
++    // callback is its vendor-specific *ClientCallbackEx (the framework's
++    // callback is not), producing "Unable to set callback" / HAL ID 0.
++    //
++    // Wait for the vendor service before constructing, so that our own
++    // registerAsService() always happens after the vendor's registration and
++    // the framework keeps talking to this wrapper.
++    while (mOplusBiometricsFingerprint == nullptr) {
++        mOplusBiometricsFingerprint = IOplusBiometricsFingerprint::getService();
++        if (mOplusBiometricsFingerprint == nullptr) {
++            ALOGI("vendor oplus fingerprint HAL not ready, waiting to register after it");
++            sleep(1);
++        }
++    }
+     mOplusBiometricsFingerprint->setHalCallback(this);
+ }
+ 
+@@ -84,11 +103,21 @@ Return<bool> BiometricsFingerprint::isUdfps(uint32_t sensorID) {
+ }
+ 
+ Return<void> BiometricsFingerprint::onFingerDown(uint32_t x, uint32_t y, float minor, float major) {
++    /* Let the vendor HAL arm its capture state first, then arm the panel
++     * fingerprint uiready notification.  The kernel emits the "uiready" sync
++     * from the HBM write, but value 2 asks the kernel to send uiready only,
++     * without the global HBM brightness boost: the optical sensor is lit by
++     * the white oval SystemUI already draws under the finger, and a global
++     * HBM boost would light up the whole panel ("full-screen flash"). */
++    Return<void> ret = isUff() ? Void()
++                               : mOplusBiometricsFingerprint->onFingerDown(x, y, minor, major);
+     setFpPress(1);
+-    return isUff() ? Void() : mOplusBiometricsFingerprint->onFingerDown(x, y, minor, major);
++    setHbm(2);
++    return ret;
+ }
+ 
+ Return<void> BiometricsFingerprint::onFingerUp() {
++    setHbm(0);
+     setFpPress(0);
+     return isUff() ? Void() : mOplusBiometricsFingerprint->onFingerUp();
+ }
+diff --git a/hidl/fingerprint/BiometricsFingerprint.h b/hidl/fingerprint/BiometricsFingerprint.h
+index 890d6d551a4c3bbccaa9d8fb809cbbdf51d5926b..d684567e5e4a1b7447dcb185994b6bde7b7b7643 100644
+--- a/hidl/fingerprint/BiometricsFingerprint.h
++++ b/hidl/fingerprint/BiometricsFingerprint.h
+@@ -16,8 +16,11 @@
+ 
+ #pragma once
+ 
++#include <android-base/file.h>
+ #include <android-base/properties.h>
+ #include <android-base/strings.h>
++#include <errno.h>
++#include <string>
+ #include <android/hardware/biometrics/fingerprint/2.1/types.h>
+ #include <android/hardware/biometrics/fingerprint/2.2/IBiometricsFingerprintClientCallback.h>
+ #include <android/hardware/biometrics/fingerprint/2.3/IBiometricsFingerprint.h>
+@@ -124,8 +127,38 @@ class BiometricsFingerprint : public IBiometricsFingerprint,
+         return isUdfps() && ioctl(mOplusDisplayFd, PANEL_IOCTL_SET_DIMLAYER_HBM, &value) == 0;
+     }
+ 
++    // Some MTK kernels do not implement PANEL_IOCTL_SET_DIMLAYER_HBM (it is
++    // compiled out of the ioctl table), which leaves the panel in normal
++    // brightness and the optical sensor unable to capture. Additionally,
++    // /dev/oplus_display is single-open and is already held by the ODM
++    // displaypanelfeature service, so the ioctls here always fail with fd == -1.
++    // The /sys/kernel/oplus_display/* sysfs nodes are world-writable and drive
++    // the panel's fingerprint HBM setting / uiready flag, so use them to let the
++    // kernel tell the HAL when it is ready.
++    //
++    // oplus_notify_fppress arms the kernel's oplus_fp_notify_down_delay; the
++    // following setHbm(2) consumes the down flag and emits the OFP uiready
++    // notification.  Value 2 means "uiready only, no global HBM boost", keeping
++    // the panel at the user's brightness so only the SystemUI illumination oval
++    // is lit (see oplus_display_set_hbm in the kernel).
+     bool setFpPress(unsigned int value) {
+-        return isUdfps() && ioctl(mOplusDisplayFd, PANEL_IOCTL_SET_FP_PRESS, &value) == 0;
++        if (!isUdfps()) {
++            return false;
++        }
++        bool ok = android::base::WriteStringToFile(std::to_string(value),
++                                                   "/sys/kernel/oplus_display/oplus_notify_fppress");
++        ALOGD("setFpPress(%u): ok=%d", value, ok);
++        return ok;
++    }
++
++    bool setHbm(unsigned int value) {
++        if (!isUdfps()) {
++            return false;
++        }
++        bool ok = android::base::WriteStringToFile(std::to_string(value),
++                                                   "/sys/kernel/oplus_display/hbm");
++        ALOGD("setHbm(%u): ok=%d", value, ok);
++        return ok;
+     }
+ 
+     sp<IOplusBiometricsFingerprint> mOplusBiometricsFingerprint;
+diff --git a/hidl/fingerprint/android.hardware.biometrics.fingerprint@2.3-service.oplus.rc b/hidl/fingerprint/android.hardware.biometrics.fingerprint@2.3-service.oplus.rc
+index e3a395fe7d9ee00ac2ae46e6d806860204c8f133..9d94bd099785c93841fcb55041638f6968b72516 100644
+--- a/hidl/fingerprint/android.hardware.biometrics.fingerprint@2.3-service.oplus.rc
++++ b/hidl/fingerprint/android.hardware.biometrics.fingerprint@2.3-service.oplus.rc
+@@ -2,3 +2,7 @@ service vendor.fps_hal_oplus /vendor/bin/hw/android.hardware.biometrics.fingerpr
+     class late_start
+     user system
+     group system
++    # The stock vendor HAL (fps_hal) registers the standard fingerprint@2.1
++    # interface too; whichever service registers last wins the framework's
++    # lookup.  Start after it so this wrapper is the one the framework uses.
++    after fps_hal
+diff --git a/interfaces/Android.bp b/interfaces/Android.bp
+index 01a118da641856f29960448a4594a718b986e824..d2d0e58113b6078fea792c20be51cca9c8688489 100644
+--- a/interfaces/Android.bp
++++ b/interfaces/Android.bp
+@@ -5,7 +5,10 @@ hidl_package_root {
+ 
+ aidl_interface {
+     name: "vendor.oplus.hardware.osense.client",
+-    vendor_available: true,
++    // K9 ossi: the stock vendor blobs (libosensehalclient, osense HAL, ...) link
++    // the proprietary vendor/lib{64}/vendor.oplus.hardware.osense.client-V1-ndk_platform.so.
++    // Keep this interface platform-only so the source-built copy does not emit a
++    // conflicting vendor install path (the stock prebuilt provides the vendor lib).
+     local_include_dir: "aidl",
+     srcs: ["aidl/vendor/oplus/hardware/osense/client/*.aidl"],
+     stability: "vintf",

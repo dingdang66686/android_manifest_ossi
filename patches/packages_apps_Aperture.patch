@@ -1,0 +1,24 @@
+diff --git a/app/Android.bp b/app/Android.bp
+index 973162b2bf9bd7c5ef4de6dd1805b695d1f95f4d..f4684be14cdeefb606f628d2f50f0336f92d0314 100644
+--- a/app/Android.bp
++++ b/app/Android.bp
+@@ -9,6 +9,7 @@ package {
+ 
+ android_app {
+     name: "Aperture",
++    privileged: true,
+ 
+     srcs: ["src/main/java/**/*.kt"],
+     resource_dirs: ["src/main/res"],
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 639a85ec314c9b80a232b9bead03efc0bb4a5224..f0b132d9517b24942cf82229c156afebd7956e06 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -15,6 +15,7 @@
+     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
++    <uses-permission android:name="android.permission.SYSTEM_CAMERA" />
+     <uses-permission
+         android:name="android.permission.CAMERA"
+         tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" />
