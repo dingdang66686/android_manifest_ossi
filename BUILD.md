@@ -26,6 +26,12 @@ Set `STOCK` and `LINEAGE_FILES` to absolute paths as described in the
 The two sources must remain outside the public repositories and the build
 tree. Use the same Bash session for the following steps.
 
+If you have the [signed A317r4 full OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md),
+set `LINEAGE_FILES` to a new private directory. Run
+`python3 android_device_oplus_ossi/extract-ota.py "$INPUT_OTA" --output "$LINEAGE_FILES"`
+before the dry run. This option also needs libbrotlidec, debugfs and 2.5 GiB
+of scratch space on a filesystem that supports sparse files.
+
 If your A317r4 dump is incomplete, consult the
 [alternative input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
 It requires extra sources and existing Android build intermediates, including

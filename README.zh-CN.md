@@ -8,7 +8,7 @@
 
 先看[文件提取说明](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)，确认所需材料齐全后再同步 Android。
 
-- 默认 Mali 构建需要 6,149 项输入。原机 PEYM00 ColorOS 13.1.0.254 可提供其中 6,121 项。其余 28 项可从配套 A317r4 系统或签名 target-files 提取。
+- 默认 Mali 构建需要 6,149 项输入。原机 PEYM00 ColorOS 13.1.0.254 可提供其中 6,121 项。其余 28 项可从配套 A317r4 系统、签名 target-files 或[已验证的完整 OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md) 提取。
 - 如果已有 Android 编译中间产物、指定的 r49p1 库及相应工具，[替代来源](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)可重建其中 25 项。仍然需要 A317r4 的 32 位和 64 位 TinyXML2 库以及 IMS 服务 APK。仅有原机系统无法完整复现。
 - 默认图形组合是 Mali kbase r53p0 和 64 位 r49p1 用户态。Panfrost 另需 Mesa 输入，使用完整的 6,169 项私有清单。两种组合请使用不同的产品输出目录。
 

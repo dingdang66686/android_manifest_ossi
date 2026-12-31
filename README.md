@@ -7,7 +7,8 @@ This is a community port without official LineageOS or OPPO support.
 
 **Source release only.** There are no flashable downloads here. Building the
 Mali configuration requires authorized files from both the matching ColorOS
-release and an existing A317r4 installation or its signed target-files.
+release and one of the following A317r4 sources. Use a matching installation,
+its signed target-files, or the [verified full OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md).
 A stock phone alone is insufficient. Check the [input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)
 before downloading Android. Firmware, proprietary libraries, calibration data
 and signing material are excluded.

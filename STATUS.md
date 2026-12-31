@@ -42,7 +42,9 @@ feature here. The device currently has no public binary release.
 - The five board HALs and one routing file matched the pinned inputs when
   rebuilt using existing Android output headers and libraries.
 - The 6,149-file Mali profile was reconstructed from matching stock and
-  Lineage inputs. An additional reconstruction recovered 25 of 28 Lineage
+  Lineage inputs. The full OTA extractor recovered all 28 required Lineage
+  inputs without a device and the complete 6,149-file dry run passed.
+  An additional reconstruction recovered 25 of 28 Lineage
   inputs, including IMS AIDL, from alternative local sources. Both TinyXML2
   libraries and the SDK 31 IMS service are still needed. The 64-bit power
   HAL preserves a compatibility stub in libpowerhal_Init. Full vendor power
