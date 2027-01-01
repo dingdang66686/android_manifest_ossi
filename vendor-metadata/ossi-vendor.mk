@@ -767,9 +767,7 @@ PRODUCT_COPY_FILES += \
     vendor/oplus/ossi/proprietary/odm/etc/camera/gesture/tt_hand_gesture_v11.1.model:$(TARGET_COPY_OUT_ODM)/etc/camera/gesture/tt_hand_gesture_v11.1.model \
     vendor/oplus/ossi/proprietary/odm/etc/camera/gesture/tt_hand_kp_v6.0.model:$(TARGET_COPY_OUT_ODM)/etc/camera/gesture/tt_hand_kp_v6.0.model \
     vendor/oplus/ossi/proprietary/odm/etc/camera/gesture/tt_hand_lr_v3.0.model:$(TARGET_COPY_OUT_ODM)/etc/camera/gesture/tt_hand_lr_v3.0.model \
-    vendor/oplus/ossi/proprietary/odm/etc/camera/license_release_fdc.lic:$(TARGET_COPY_OUT_ODM)/etc/camera/license_release_fdc.lic \
     vendor/oplus/ossi/proprietary/odm/etc/camera/model/DocDetectV15.xbin:$(TARGET_COPY_OUT_ODM)/etc/camera/model/DocDetectV15.xbin \
-    vendor/oplus/ossi/proprietary/odm/etc/camera/model/license.lic:$(TARGET_COPY_OUT_ODM)/etc/camera/model/license.lic \
     vendor/oplus/ossi/proprietary/odm/etc/camera/model_fdc.data:$(TARGET_COPY_OUT_ODM)/etc/camera/model_fdc.data \
     vendor/oplus/ossi/proprietary/odm/etc/camera/neon_yuv_LUT_64.bin:$(TARGET_COPY_OUT_ODM)/etc/camera/neon_yuv_LUT_64.bin \
     vendor/oplus/ossi/proprietary/odm/etc/camera/omoji/assets/sdk_assets/ai_face_processor_e47_s1.bundle:$(TARGET_COPY_OUT_ODM)/etc/camera/omoji/assets/sdk_assets/ai_face_processor_e47_s1.bundle \
@@ -932,7 +930,6 @@ PRODUCT_COPY_FILES += \
     vendor/oplus/ossi/proprietary/odm/etc/ecc_list.xml:$(TARGET_COPY_OUT_ODM)/etc/ecc_list.xml \
     vendor/oplus/ossi/proprietary/odm/etc/fad/M_Attribute_AG_BMW_1.1.0.model:$(TARGET_COPY_OUT_ODM)/etc/fad/M_Attribute_AG_BMW_1.1.0.model \
     vendor/oplus/ossi/proprietary/odm/etc/fad/M_FaceAttribute_RGB_age_gender_1.7.1.model.hardcode:$(TARGET_COPY_OUT_ODM)/etc/fad/M_FaceAttribute_RGB_age_gender_1.7.1.model.hardcode \
-    vendor/oplus/ossi/proprietary/odm/etc/fad/license.lic:$(TARGET_COPY_OUT_ODM)/etc/fad/license.lic \
     vendor/oplus/ossi/proprietary/odm/etc/fingerprint.json:$(TARGET_COPY_OUT_ODM)/etc/fingerprint.json \
     vendor/oplus/ossi/proprietary/odm/etc/flags.prop:$(TARGET_COPY_OUT_ODM)/etc/flags.prop \
     vendor/oplus/ossi/proprietary/odm/etc/init/android.hardware.power.stats-service.oplus.rc:$(TARGET_COPY_OUT_ODM)/etc/init/android.hardware.power.stats-service.oplus.rc \
@@ -2897,9 +2894,7 @@ PRODUCT_COPY_FILES += \
     vendor/oplus/ossi/proprietary/vendor/etc/init/netdagent.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/netdagent.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/networksetting.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/networksetting.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/nvram_daemon.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/nvram_daemon.rc \
-    vendor/oplus/ossi/proprietary/vendor/etc/init/tee.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/tee.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/tetheroffloadservice.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/tetheroffloadservice.rc \
-    vendor/oplus/ossi/proprietary/vendor/etc/init/trustonic.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/trustonic.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/vendor.mediatek.hardware.aee@1.1-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.mediatek.hardware.aee@1.1-service.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/vendor.mediatek.hardware.keymaster_attestation@1.1-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.mediatek.hardware.keymaster_attestation@1.1-service.rc \
     vendor/oplus/ossi/proprietary/vendor/etc/init/vendor.mediatek.hardware.mmagent@1.1-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/vendor.mediatek.hardware.mmagent@1.1-service.rc \
@@ -4592,7 +4587,6 @@ PRODUCT_PACKAGES += \
     libimgClarityEvaluate \
     liblvimfs \
     liblvimfs_wrapper \
-    libmegface_rt_bokeh \
     libmindroid-app \
     libmindroid-framework \
     libmpbase \
@@ -4620,9 +4614,6 @@ PRODUCT_PACKAGES += \
     libsecurity_event_dcs \
     libsharebuffer \
     libsharebuffer_impl \
-    libstblur_api \
-    libstblur_capture_api \
-    libstface_fd_api \
     libsubsys-service \
     libsubsys-utils \
     libswresample \
@@ -4725,9 +4716,7 @@ PRODUCT_PACKAGES += \
     libCipParameter6 \
     libCipParameter7 \
     libCipo_awb \
-    libFDClite \
     libFaceBeautyJni \
-    libFaceDistortionCorrection \
     libImageWarpMask \
     libNamaWrapper \
     libPerfectColor \
@@ -4776,8 +4765,6 @@ PRODUCT_PACKAGES += \
     libremosaiclib \
     libsaveshaderbin \
     libskhynix_q2b_shared \
-    libstfaceunlockppl \
-    libstfd_mobile_api \
     libwatermark_photo \
     oplus.sensors.ssc \
     GoogleNetworkStackResOverlay \

@@ -6,8 +6,12 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 import re
+import sys
 
 device = Path(__file__).resolve().parent.parent / 'android_device_oplus_ossi'
+sys.path.insert(0, str(device))
+import blob_policy
+
 hal = {
     'hwcomposer.mt6893.so': 'VENDOR/lib64/hw/hwcomposer.mt6893.so',
     'ossi-thermal': 'VENDOR/bin/hw/android.hardware.thermal@2.0-service.mtk',
@@ -27,6 +31,15 @@ def verify(z, variant, gpu):
     def text(name):
         return z.read(name).decode()
 
+    denied = sorted(n for n in z.namelist() if blob_policy.excluded(n))
+    check(not denied, f"excluded vendor files in target-files: {denied}")
+    for directory, elf_class in (("lib", 1), ("lib64", 2)):
+        for partition in ("ODM", "SYSTEM"):
+            name = f"{partition}/{directory}/libtinyxml2.so"
+            with z.open(name) as library:
+                check(library.read(5) == b"\x7fELF" + bytes([elf_class]), f"wrong ELF class for {name}")
+        check(z.read(f"ODM/{directory}/libtinyxml2.so") != z.read(f"SYSTEM/{directory}/libtinyxml2.so"),
+              f"unexpected platform TinyXML2 in ODM/{directory}")
     cmd = text('BOOT/cmdline')
     check('BOOT/RAMDISK/android-init' not in z.namelist() and
           not re.search(r'androidboot\.(init_rc|ossi_storage)|ossi_guard=', cmd),

@@ -25321,30 +25321,6 @@ cc_prebuilt_library_shared {
 
 cc_prebuilt_library_shared {
     check_elf_files: false,
-    name: "libmegface_rt_bokeh",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm: {
-            srcs: [
-                "proprietary/odm/lib/libmegface_rt_bokeh.so",
-            ]
-        },
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libmegface_rt_bokeh.so",
-            ]
-        }
-    },
-    compile_multilib: "both",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
     name: "libmindroid-app",
     owner: "oplus",
     strip: {
@@ -25986,78 +25962,6 @@ cc_prebuilt_library_shared {
         android_arm64: {
             srcs: [
                 "proprietary/odm/lib64/libsharebuffer_impl.so",
-            ]
-        }
-    },
-    compile_multilib: "both",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libstblur_api",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm: {
-            srcs: [
-                "proprietary/odm/lib/libstblur_api.so",
-            ]
-        },
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libstblur_api.so",
-            ]
-        }
-    },
-    compile_multilib: "both",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libstblur_capture_api",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm: {
-            srcs: [
-                "proprietary/odm/lib/libstblur_capture_api.so",
-            ]
-        },
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libstblur_capture_api.so",
-            ]
-        }
-    },
-    compile_multilib: "both",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libstface_fd_api",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm: {
-            srcs: [
-                "proprietary/odm/lib/libstface_fd_api.so",
-            ]
-        },
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libstface_fd_api.so",
             ]
         }
     },
@@ -28399,25 +28303,6 @@ cc_prebuilt_library_shared {
 
 cc_prebuilt_library_shared {
     check_elf_files: false,
-    name: "libFDClite",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libFDClite.so",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
     name: "libFaceBeautyJni",
     owner: "oplus",
     strip: {
@@ -28427,25 +28312,6 @@ cc_prebuilt_library_shared {
         android_arm64: {
             srcs: [
                 "proprietary/odm/lib64/libFaceBeautyJni.so",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libFaceDistortionCorrection",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libFaceDistortionCorrection.so",
             ]
         }
     },
@@ -29362,44 +29228,6 @@ cc_prebuilt_library_shared {
         android_arm64: {
             srcs: [
                 "proprietary/odm/lib64/libskhynix_q2b_shared.so",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libstfaceunlockppl",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libstfaceunlockppl.so",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    prefer: true,
-    device_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
-    name: "libstfd_mobile_api",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm64: {
-            srcs: [
-                "proprietary/odm/lib64/libstfd_mobile_api.so",
             ]
         }
     },
