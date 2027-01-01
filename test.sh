@@ -5,6 +5,35 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
 python3 checkout.py --verify
+if [[ $# == 1 && $1 == --static ]]; then
+    python3 prepare.py audit
+    python3 ../android_kernel_modules_oplus_ossi/restore.py --check
+    python3 - <<'PYTHON'
+import ast
+from pathlib import Path
+import subprocess
+import checkout
+
+roots = [Path.cwd()] + [Path.cwd().parent / name for name in sorted(checkout.NAMES)]
+checked = 0
+for root in roots:
+    files = subprocess.check_output(
+        ["git", "-C", root, "ls-files", "-z", "*.py", "*.sh"]
+    ).split(b"\0")
+    for rel in filter(None, files):
+        path = root / rel.decode()
+        if path.suffix == ".py":
+            ast.parse(path.read_bytes(), filename=str(path))
+        else:
+            subprocess.run(["bash", "-n", path], check=True)
+        checked += 1
+print(f"Static checks passed for {checked} Python and shell files")
+PYTHON
+    exit 0
+elif [[ $# != 0 ]]; then
+    echo "Usage: bash test.sh [--static]" >&2
+    exit 2
+fi
 python3 tests.py
 python3 -m unittest discover -s ../android_device_oplus_ossi/tests
 bash ../android_kernel_oplus_ossi/tests/restore.sh

@@ -49,9 +49,13 @@ feature here. The device currently has no public binary release.
   libraries and the SDK 31 IMS service are still needed. The 64-bit power
   HAL preserves a compatibility stub in libpowerhal_Init. Full vendor power
   hint behavior is unverified.
-- The full private profile includes 20 more files. This
-  checkout is intended for incremental development. A complete Android
-  build from empty source and output directories is still a separate test.
+- The full private profile includes 20 more files.
+- An incremental Mali userdebug build produced target-files with the
+  reconstructed inputs. The packaging tool reported success, followed by a
+  shell error. Running the artifact verifier independently confirmed the
+  module sets, board HALs and policies, graphics selection and images.
+  The revised wrapper has only been checked statically. An Android build
+  starting from empty source and output directories remains untested.
 
 ## Before a production release
 

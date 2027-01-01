@@ -42,6 +42,11 @@ bash test.sh
 cd ..
 ```
 
+For a local review without compiling host fixtures, use `bash test.sh --static`
+inside the manifest checkout. This checks the four source pins, the platform
+patch manifests, the module source list and script syntax. It does not build
+Android or download sources.
+
 For the full system, follow [BUILD.md](BUILD.md). The default GPU is Mali
 kbase r53p0 with a proprietary 64-bit r49p1 userspace. Panfrost is a separate
 build option with additional Mesa inputs. Keep the kernel, modules, display

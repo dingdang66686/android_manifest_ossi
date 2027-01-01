@@ -24,6 +24,8 @@ bash test.sh
 cd ..
 ```
 
+五个仓库已在本地时，可以在清单仓内运行 `bash test.sh --static`。该命令核对版本锁、平台补丁、模块清单及脚本语法，无需下载源码或编译。
+
 完整流程见[编译和本地签名](BUILD.md)。清单仓通过 [sources.lock](sources.lock) 固定四个配套仓，通过 [default.xml](default.xml) 固定 Android 项目。请保留五个仓的同级目录结构，并将大体积工作目录和私有输入放在仓库外。使用 WSL 时请同时检查 Windows 宿主盘和 Linux 文件系统的可用空间。
 
 | 仓库 | 维护内容 |
