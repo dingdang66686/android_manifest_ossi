@@ -52,3 +52,13 @@ Open a report in the manifest repository with a reproducible sequence and a
 small redacted log excerpt. Omit serial numbers, SIM identifiers, keys, full
 logs and private images. For a security issue, use a private reporting option
 if available. Avoid posting sensitive details in public issues.
+
+## Official submission preparation
+
+Follow the [LineageOS contribution rules](https://wiki.lineageos.org/submission_expectations)
+and [AI policy](https://github.com/LineageOS/charter/blob/main/ai-coding-assistants.md).
+Preserve original authorship and Gerrit Change-Ids. Add `Assisted-by: LLM`
+to each commit that involved AI assistance. Keep human review and testing
+records, including the additional human review for fully generated contributions.
+The [submission checklist](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md)
+tracks remaining work. No official support is implied.

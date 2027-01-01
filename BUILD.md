@@ -49,11 +49,11 @@ LOS="$WORK/los/lineage-24"
 export OSSI_GPU=mali OSSI_VARIANT=userdebug
 mkdir -p "$LOS"
 python3 "$P/checkout.py" --verify
-python3 "$D/restore-inputs.py" "$LOS" --stock "$STOCK" --mali --lineage "$LINEAGE_FILES" --dry-run
+python3 "$D/extract-files.py" install "$LOS" --stock "$STOCK" --lineage "$LINEAGE_FILES" --dry-run
 ```
 
-The dry run checks 6,149 inputs, including conversions. A private checkout
-of all 6,169 files is an alternative. The full set includes the Mesa libraries
+The dry run checks 6,132 inputs, including conversions. A private checkout
+of all 6,152 files is an alternative. The full set includes the Mesa libraries
 for the experimental Panfrost build. With that checkout, replace the dry
 run and the two restore commands in step 3 with the corresponding commands
 in the device input guide. Use `export OSSI_GPU=panfrost` before the build
@@ -104,7 +104,7 @@ python3 "$P/prepare.py" install "$WORK"
 ## 3. Inputs and toolchains
 
 ```bash
-python3 "$D/restore-inputs.py" "$LOS" --stock "$STOCK" --mali --lineage "$LINEAGE_FILES"
+python3 "$D/extract-files.py" install "$LOS" --stock "$STOCK" --lineage "$LINEAGE_FILES"
 python3 "$D/restore-inputs.py" "$LOS" --mali --verify
 python3 "$K/prepare-color.py" "$WORK"
 fetch="$WORK/scripts/ossi-ack/fetch.py"

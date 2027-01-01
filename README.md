@@ -5,18 +5,15 @@ Unofficial Android 17 sources for **PEYM00** (ossi, MediaTek MT6893, project
 baseline is the A317r4 development build with Android Common Kernel 7.3.
 This is a community port without official LineageOS or OPPO support.
 
-**Source release only.** There are no flashable downloads here. Building the
-Mali configuration requires authorized files from both the matching ColorOS
-release and one of the following A317r4 sources. Use a matching installation,
-its signed target-files, or the [verified full OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md).
-A stock phone alone is insufficient. Check the [input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)
-before downloading Android. Firmware, proprietary libraries, calibration data
-and signing material are excluded.
-
-The [alternative input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)
-describes how to recover 25 of the 28 Lineage-specific inputs using additional
-local sources and previous Android intermediates. The two TinyXML2 libraries
-and the IMS service APK still require matching A317r4 files.
+**Source release only.** Before downloading Android, check the
+[input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)
+and [submission checklist](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md).
+The default Mali configuration needs 6,106 ColorOS inputs plus 26 from
+matching A317r4 files or [alternative sources](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
+The [full OTA extractor](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md)
+requires an authorized local package. The alternative route still needs
+Android intermediates for the board HALs and GPU shim. The five public
+repositories alone cannot reproduce a build on an empty host.
 
 [简体中文](README.zh-CN.md) · [Build guide](BUILD.md) · [Device status](STATUS.md) · [Maintenance](CONTRIBUTING.md) · [Source pins](sources.lock)
 

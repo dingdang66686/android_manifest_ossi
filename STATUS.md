@@ -1,5 +1,15 @@
 # PEYM00 support status
 
+## Changes since A317r4
+
+The latest source revision has only passed static checks and local input
+verification. It builds the ODM TinyXML2 9 library from source and accepts
+the matching MT6893 IMS APK. The 6,132-file Mali profile removes 15 camera
+and face inputs in addition to the two old XML binaries. The full private
+profile now selects 6,152 files. The historical private snapshot is intact.
+Test camera startup, portrait, face functions, dual SIM IMS, audio and
+display before promoting this revision. See [submission readiness](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md).
+
 ## What was tested
 
 A316 was installed after a data wipe. Its first Android boot lacked all
@@ -45,8 +55,8 @@ feature here. The device currently has no public binary release.
   Lineage inputs. The full OTA extractor recovered all 28 required Lineage
   inputs without a device and the complete 6,149-file dry run passed.
   An additional reconstruction recovered 25 of 28 Lineage
-  inputs, including IMS AIDL, from alternative local sources. Both TinyXML2
-  libraries and the SDK 31 IMS service are still needed. The 64-bit power
+  inputs, including IMS AIDL, from alternative local sources. That run used both old
+  TinyXML2 binaries and the SDK 31 IMS service from A317r4. The 64-bit power
   HAL preserves a compatibility stub in libpowerhal_Init. Full vendor power
   hint behavior is unverified.
 - The full private profile includes 20 more files.
