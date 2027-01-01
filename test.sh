@@ -7,7 +7,9 @@ export PYTHONDONTWRITEBYTECODE=1
 python3 checkout.py --verify
 python3 ../android_device_oplus_ossi/setup-makefiles.py --check
 python3 ../android_device_oplus_ossi/extract-files.py stock --proprietary-list | cmp - ../android_device_oplus_ossi/proprietary-files.txt
+python3 ../android_device_oplus_ossi/vendor_sources.py --list | cmp - ../android_device_oplus_ossi/proprietary-files-extra.txt
 if [[ $# == 1 && $1 == --static ]]; then
+    python3 -m unittest discover -s ../android_device_oplus_ossi/tests -p test_vendor_sources.py
     python3 tests.py BoardTests
     python3 prepare.py audit
     python3 ../android_kernel_modules_oplus_ossi/restore.py --check
