@@ -4,9 +4,17 @@
 
 The latest source revision has only passed static checks and local input
 verification. It builds the ODM TinyXML2 9 library from source and accepts
-the matching MT6893 IMS APK. The 6,132-file Mali profile removes 15 camera
-and face inputs in addition to the two old XML binaries. The full private
-profile now selects 6,152 files. The historical private snapshot is intact.
+the matching MT6893 IMS APK. The Mali profile selects 6,125 destinations.
+The full private profile selects 6,145. Both omit 15 camera and face inputs,
+the two old XML binaries, five prebuilt board HALs, one shim and one route
+file. The historical private snapshot is intact.
+
+In a workspace without Android build outputs, all six board preparation
+results matched their pins. Local reconstruction verified 6,123 destinations.
+The board DTS and IMS interface JAR have matching recipe and input pins.
+Their generation, the Soong build and runtime tests remain pending.
+The ELF checks also passed on the six historical A317r4 binaries.
+
 Test camera startup, portrait, face functions, dual SIM IMS, audio and
 display before promoting this revision. See [submission readiness](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md).
 

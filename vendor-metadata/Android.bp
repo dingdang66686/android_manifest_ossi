@@ -11906,26 +11906,6 @@ cc_prebuilt_library_shared {
 
 cc_prebuilt_library_shared {
     check_elf_files: false,
-    name: "hwcomposer.mt6893",
-    owner: "oplus",
-    strip: {
-        none: true
-    },
-    target: {
-        android_arm64: {
-            srcs: [
-                ":ossi_ack_composer",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    relative_install_path: "hw",
-    prefer: true,
-    soc_specific: true
-}
-
-cc_prebuilt_library_shared {
-    check_elf_files: false,
     name: "sensors.mt6893",
     owner: "oplus",
     strip: {
@@ -30695,26 +30675,6 @@ cc_prebuilt_binary {
 
 cc_prebuilt_binary {
     check_elf_files: false,
-    name: "android.hardware.thermal@2.0-service.mtk",
-    owner: "oplus",
-    target: {
-        android_arm64: {
-            srcs: [
-                ":ossi_ack_thermal",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    strip: {
-        none: true
-    },
-    prefer: true,
-    relative_install_path: "hw",
-    soc_specific: true
-}
-
-cc_prebuilt_binary {
-    check_elf_files: false,
     name: "android.hardware.usb@1.2-service-mediatekv2",
     owner: "oplus",
     target: {
@@ -32272,26 +32232,6 @@ cc_prebuilt_binary {
         android_arm64: {
             srcs: [
                 "proprietary/odm/bin/hw/vendor.oplus.hardware.stability.oplus_project-V1-service",
-            ]
-        }
-    },
-    compile_multilib: "64",
-    strip: {
-        none: true
-    },
-    prefer: true,
-    relative_install_path: "hw",
-    device_specific: true
-}
-
-cc_prebuilt_binary {
-    check_elf_files: false,
-    name: "vendor.oplus.hardware.vibrator-service",
-    owner: "oplus",
-    target: {
-        android_arm64: {
-            srcs: [
-                ":ossi_ack_vibrator",
             ]
         }
     },

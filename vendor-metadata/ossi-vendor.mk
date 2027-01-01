@@ -1130,7 +1130,6 @@ PRODUCT_COPY_FILES += \
     vendor/oplus/ossi/proprietary/odm/etc/sensor/sensor_config.json:$(TARGET_COPY_OUT_ODM)/etc/sensor/sensor_config.json \
     vendor/oplus/ossi/proprietary/odm/etc/temperature_profile/sys_high_temp_protect_21061.xml:$(TARGET_COPY_OUT_ODM)/etc/temperature_profile/sys_high_temp_protect_21061.xml \
     vendor/oplus/ossi/proprietary/odm/etc/temperature_profile/sys_thermal_control_config.xml:$(TARGET_COPY_OUT_ODM)/etc/temperature_profile/sys_thermal_control_config.xml \
-    vendor/oplus/ossi/proprietary/odm/etc/tfavib_platform.config:$(TARGET_COPY_OUT_ODM)/etc/tfavib_platform.config \
     vendor/oplus/ossi/proprietary/odm/etc/tm_nt37701_2048_tm_nt37701_42_eyeprotect_data.xml:$(TARGET_COPY_OUT_ODM)/etc/tm_nt37701_2048_tm_nt37701_42_eyeprotect_data.xml \
     vendor/oplus/ossi/proprietary/odm/etc/tm_nt37701_2048_tm_nt37701_42_srgb_eyeprotect_data.xml:$(TARGET_COPY_OUT_ODM)/etc/tm_nt37701_2048_tm_nt37701_42_srgb_eyeprotect_data.xml \
     vendor/oplus/ossi/proprietary/odm/etc/ueventd.reserve.rc:$(TARGET_COPY_OUT_ODM)/etc/ueventd.reserve.rc \
@@ -4004,7 +4003,6 @@ PRODUCT_PACKAGES += \
     APUWareHmpServer \
     APUWareUtilsServer \
     APUWareXrpServer_v2 \
-    hwcomposer.mt6893 \
     sensors.mt6893 \
     vendor.mediatek.hardware.camera.lomoeffect@1.0-impl \
     vendor.oplus.hardware.cameraextension-V1-service-impl \
@@ -4878,7 +4876,6 @@ PRODUCT_PACKAGES += \
     android.hardware.secure_element@1.2-service \
     android.hardware.secure_element@1.2-service-mediatek \
     android.hardware.sensors@2.0-service.multihal-mediatek \
-    android.hardware.thermal@2.0-service.mtk \
     android.hardware.usb@1.2-service-mediatekv2 \
     android.hardware.wifi@1.0-service-lazy \
     camerahalserver \
@@ -4960,7 +4957,6 @@ PRODUCT_PACKAGES += \
     vendor.oplus.hardware.riskdetect-V1-service \
     vendor.oplus.hardware.rpmh-V1-service \
     vendor.oplus.hardware.stability.oplus_project-V1-service \
-    vendor.oplus.hardware.vibrator-service \
     vendor.oplus.hardware.wifi@1.1-service \
     virtualcameraprovider \
     iwpriv_vendor \

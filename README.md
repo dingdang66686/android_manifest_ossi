@@ -8,12 +8,13 @@ This is a community port without official LineageOS or OPPO support.
 **Source release only.** Before downloading Android, check the
 [input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)
 and [submission checklist](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md).
-The default Mali configuration needs 6,106 ColorOS inputs plus 26 from
-matching A317r4 files or [alternative sources](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
-The [full OTA extractor](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md)
-requires an authorized local package. The alternative route still needs
-Android intermediates for the board HALs and GPU shim. The five public
-repositories alone cannot reproduce a build on an empty host.
+For the default Mali build, supply the pinned PEYM00 ColorOS dump, one
+MT6893 IMS APK and three agate graphics libraries. Check [versions and paths](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)
+before syncing. The recipe covers all 6,125 inputs and prepares the five
+HALs and GPU shim for Soong without an earlier Android build. The optional
+[A317r4 OTA extractor](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md)
+requires an authorized local package. The new source recipe has had static
+checks only. A clean build is pending.
 
 [简体中文](README.zh-CN.md) · [Build guide](BUILD.md) · [Device status](STATUS.md) · [Maintenance](CONTRIBUTING.md) · [Source pins](sources.lock)
 
@@ -41,7 +42,7 @@ cd ..
 
 For a local review without compiling host fixtures, use `bash test.sh --static`
 inside the manifest checkout. This checks the four source pins, the platform
-patch manifests, the module source list and script syntax. It does not build
+patch manifests, the board module definitions, conversion pins, driver source list and script syntax. It does not build
 Android or download sources.
 
 For the full system, follow [BUILD.md](BUILD.md). The default GPU is Mali

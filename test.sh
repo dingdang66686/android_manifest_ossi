@@ -8,6 +8,7 @@ python3 checkout.py --verify
 python3 ../android_device_oplus_ossi/setup-makefiles.py --check
 python3 ../android_device_oplus_ossi/extract-files.py stock --proprietary-list | cmp - ../android_device_oplus_ossi/proprietary-files.txt
 if [[ $# == 1 && $1 == --static ]]; then
+    python3 tests.py BoardTests
     python3 prepare.py audit
     python3 ../android_kernel_modules_oplus_ossi/restore.py --check
     python3 - <<'PYTHON'

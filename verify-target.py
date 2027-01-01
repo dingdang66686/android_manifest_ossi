@@ -2,24 +2,58 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the actual PEYM00 target-files, before or after release signing."""
 from argparse import ArgumentParser
+from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 import re
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 device = Path(__file__).resolve().parent.parent / 'android_device_oplus_ossi'
 sys.path.insert(0, str(device))
 import blob_policy
 
-hal = {
-    'hwcomposer.mt6893.so': 'VENDOR/lib64/hw/hwcomposer.mt6893.so',
-    'ossi-thermal': 'VENDOR/bin/hw/android.hardware.thermal@2.0-service.mtk',
-    'ossi-vibrator': 'ODM/bin/hw/vendor.oplus.hardware.vibrator-service',
-    'ossi-sensors.so': 'VENDOR/lib64/egl/ossi-sensors.so',
-    'ossi-audio.so': 'VENDOR/lib/hw/audio.primary.ossi.so',
-    'tfavib_platform.config': 'ODM/etc/tfavib_platform.config',
+# Paths and runtime ABI, independent of the compiler and release signing.
+HALS = {
+    'VENDOR/lib64/hw/hwcomposer.mt6893.so': ('libhwc2on1adapter.so', {'HMI'}),
+    'VENDOR/lib/hw/audio.primary.ossi.so': ('libtinyalsa.so', {'HMI'}),
+    'VENDOR/lib64/egl/ossi-sensors.so': ('android.hardware.sensors@2.0.so', {'sensorsHalGetSubHal'}),
+    'VENDOR/bin/hw/android.hardware.thermal@2.0-service.mtk': ('libnl.so', set()),
+    'ODM/bin/hw/vendor.oplus.hardware.vibrator-service': ('libtfavib.so', set()),
 }
+SHIM = 'VENDOR/lib64/egl/libgpud_shim.so'
+ROUTE = 'ODM/etc/tfavib_platform.config'
+
+
+def verify_hal(z, gpu):
+    entries = Counter(z.namelist())
+    expected = HALS.copy()
+    if gpu == 'mali':
+        expected[SHIM] = ('libnativewindow.so', {
+            'GpuAuxBlitAHardwareBuffer', 'ged_fr_swd_frame_destroy', 'ged_fr_swd_mark_frame'})
+    else:
+        check(SHIM not in entries, 'unexpected Mali shim')
+    with TemporaryDirectory() as tmp:
+        elf = Path(tmp) / 'board.elf'
+        for name, (needed, exports) in expected.items():
+            check(entries[name] == 1, f'missing or duplicate {name}')
+            data = z.read(name)
+            bits, machine = (1, 40) if '/lib/' in name else (2, 183)
+            check(data[:6] == b'\x7fELF' + bytes([bits, 1]) and
+                  int.from_bytes(data[18:20], 'little') == machine, f'wrong architecture for {name}')
+            elf.write_bytes(data)
+            output = subprocess.check_output(['readelf', '-W', '-d', '--dyn-syms', elf], text=True)
+            check(needed in re.findall(r'[(]NEEDED[)].*?\[([^]]+)\]', output),
+                  f'{name} needs {needed}')
+            symbols = {row[7].split('@')[0] for row in map(str.split, output.splitlines())
+                       if len(row) >= 8 and row[4] in ('GLOBAL', 'WEAK')
+                       and row[5] == 'DEFAULT' and row[6] != 'UND'}
+            check(exports <= symbols, f'{name} missing exports {exports - symbols}')
+    check(entries[ROUTE] == 1 and sha256(z.read(ROUTE)).hexdigest() ==
+          '14626203abab31f4db1e6960a021b65943785a427f90ef8c4e8850e2b812391b', ROUTE)
+    print(f'{len(expected)} board ELF files and TFA route verified')
 
 
 def check(ok, message):
@@ -91,9 +125,7 @@ def verify(z, variant, gpu):
     check(expected == modules, f'module mismatch {expected ^ modules}')
     print(f'{variant}, {gpu}, standard init, {len(modules)} kernel modules')
 
-    hashes = {r[0]: r[3] for r in (l.split('\t') for l in (device/'inputs.tsv').read_text().splitlines())}
-    for src, dest in hal.items():
-        check(sha256(z.read(dest)).hexdigest() == hashes['device/oplus/ossi/ack/ramdisk/' + src], dest)
+    verify_hal(z, gpu)
     # PRODUCT_COPY_FILES may silently prefer an earlier proprietary entry.
     copies = re.findall(r'\$\(ossi_board\)/([^: ]+):\$\(TARGET_COPY_OUT_(VENDOR|ODM)\)(/\S+)',
                         (device/'ack/hal.mk').read_text())
@@ -103,7 +135,7 @@ def verify(z, variant, gpu):
             check(z.read(part + rel) == (device/'ack'/src).read_bytes(), part + rel)
             checked += 1
     check(checked >= 11, 'incomplete board init/profile list')
-    print(f'{len(hal)} HAL inputs, {checked} board policies')
+    print(f'{checked} board policies')
     check('task_profiles SFMainPolicy' in text(
         'VENDOR/etc/init/android.hardware.graphics.composer@2.3-service.rc'), 'HWC task profile')
     rc = text('VENDOR/etc/init/hw/init.mt6893.rc')

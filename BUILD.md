@@ -17,26 +17,18 @@ as well as the Linux filesystem.
 Use a normal Android build host with Git, Git LFS, repo, Python 3.11+, a C
 compiler, GNU patch, rsync, kmod, libelf, OpenSSL, zstd, libdeflate, pahole
 1.31 and the usual Android build dependencies. For private inputs use
-patchelf 0.18.0, dtc 1.7.2 and JDK 17. The compiler for the kernel comes
+patchelf 0.18.0, dtc 1.7.2 with the FDT utilities, JDK 17, GNU binutils,
+ImageMagick 6 (`convert`) and `xxd`. The compiler for the kernel comes
 from an independent pinned Android CI manifest.
 
 Start at the parent of the manifest clone, after the [quick start](README.md).
-Set `STOCK` and `LINEAGE_FILES` to absolute paths as described in the
-[device input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md).
-The two sources must remain outside the public repositories and the build
-tree. Use the same Bash session for the following steps.
-
-If you have the [signed A317r4 full OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md),
-set `LINEAGE_FILES` to a new private directory. Run
-`python3 android_device_oplus_ossi/extract-ota.py "$INPUT_OTA" --output "$LINEAGE_FILES"`
-before the dry run. This option also needs libbrotlidec, debugfs and 2.5 GiB
-of scratch space on a filesystem that supports sparse files.
-
-If your A317r4 dump is incomplete, consult the
-[alternative input guide](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
-It requires extra sources and existing Android build intermediates, including
-libraries and generated headers. A stock dump and an empty Android output
-directory cannot provide all those inputs.
+Use absolute paths for the [local inputs](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md).
+Set `STOCK` to the extracted ColorOS partition root, `IMS_APK` to the pinned
+MT6893 service and `AGATE_VENDOR` to the directory holding the three Mali
+libraries. See the [exact revisions and layouts](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md).
+Keep these files outside the repositories and the workspace. Use the same
+Bash session throughout. The check below only reads local files and works
+before fetching Android.
 
 ```bash
 set -e
@@ -49,15 +41,22 @@ LOS="$WORK/los/lineage-24"
 export OSSI_GPU=mali OSSI_VARIANT=userdebug
 mkdir -p "$LOS"
 python3 "$P/checkout.py" --verify
-python3 "$D/extract-files.py" install "$LOS" --stock "$STOCK" --lineage "$LINEAGE_FILES" --dry-run
+inputs=(--stock "$STOCK" --ims-apk "$IMS_APK" --agate-vendor "$AGATE_VENDOR")
+python3 "$D/extract-files.py" install "$LOS" "${inputs[@]}" --check-sources
 ```
 
-The dry run checks 6,132 inputs, including conversions. A private checkout
-of all 6,152 files is an alternative. The full set includes the Mesa libraries
-for the experimental Panfrost build. With that checkout, replace the dry
-run and the two restore commands in step 3 with the corresponding commands
-in the device input guide. Use `export OSSI_GPU=panfrost` before the build
-to select that variant. Avoid reusing a product output across GPU switches.
+Expect 6,076 ColorOS paths, one APK and three libraries. This path needs
+no existing Android output, device build or private vendor Git repository.
+
+If you already have a matching A317r4 partition dump or target-files ZIP,
+skip the local recipe check and use `inputs=(--stock "$STOCK" --lineage "$LINEAGE_FILES")`
+instead. An authorized [full OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md)
+can supply this directory as well. ColorOS SystemUI is required in both cases.
+
+For experimental Panfrost, use `export OSSI_GPU=panfrost`, skip the Mali
+check and replace the installer and verification in step 3 with the full
+6,145-file private profile in the device guide. Use a separate output
+directory when switching GPU variants.
 
 ## 2. Platform and driver sources
 
@@ -103,8 +102,13 @@ python3 "$P/prepare.py" install "$WORK"
 
 ## 3. Inputs and toolchains
 
+The default installation reconstructs the DT table and IMS interface JAR,
+checks all 6,125 destinations, installs the paired vendor rules and prepares
+the board sources. Adding `--dry-run` to the installer still runs DTC and D8
+in temporary storage. Use `--check-sources` for the input-only check.
+
 ```bash
-python3 "$D/extract-files.py" install "$LOS" --stock "$STOCK" --lineage "$LINEAGE_FILES"
+python3 "$D/extract-files.py" install "$LOS" "${inputs[@]}"
 python3 "$D/restore-inputs.py" "$LOS" --mali --verify
 python3 "$K/prepare-color.py" "$WORK"
 fetch="$WORK/scripts/ossi-ack/fetch.py"
@@ -128,11 +132,10 @@ python3 "$P/verify-target.py" "$TARGET_FILES" --gpu "$OSSI_GPU" --variant "$OSSI
 
 The wrapper selects `lineage_ossi-cp2a-userdebug` by default. Android builds
 the kernel and modules from source, creates the ramdisks and generates
-target-files. The HALs installed in this baseline are pinned inputs. To
-rebuild and compare five HALs and the TFA routing file after Android has
-generated headers and link inputs, follow the [hardware instructions](https://github.com/dingdang66686/android_hardware_oplus_ossi)
-and set `OSSI_REBUILD_HAL=1` and `OSSI_STOCK="$STOCK"` for the wrapper.
-Matching the private inputs is a separate check.
+target-files. Soong also builds the five board HALs and the Mali shim in
+the same pass. The verifier checks installed paths, ELF architectures,
+required symbols, dependencies and the generated TFA route. A clean build
+and runtime validation of this source conversion are pending.
 
 For a release candidate, also run the platform inventory. It checks the
 checked-out commits and lists changes outside the platform patches. On a

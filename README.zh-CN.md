@@ -8,10 +8,10 @@
 
 先看[文件提取说明](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/inputs.md)，确认所需材料齐全后再同步 Android。
 
-- 默认 Mali 构建需要 6,132 项输入。原机 PEYM00 ColorOS 13.1.0.254 可提供其中 6,106 项。其余 26 项可从配套 A317r4 系统、签名 target-files 或[已验证的完整 OTA](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/ota-inputs.md) 提取。
-- [替代来源](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)覆盖这 26 项。IMS 服务复用指定的 MT6893 APK，TinyXML2 由设备树源码编译。五个板级 HAL 和 GPU 兼容库仍依赖已有 Android 编译中间产物。只有公开源码和引用仓库时，暂时无法从零构建。
+- 默认 Mali 清单有 6,125 个目标文件。先按[来源与版本](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/recovery.md)准备原机 ColorOS 13.1.0.254、一个 MT6893 IMS 服务 APK 和三个 agate 图形库。可在同步 Android 前用 `--check-sources` 核对 6,076 个原厂路径和这四项外部输入。
+- 五个板级 HAL 与 Mali 兼容库已改为由 Soong 编译。准备流程无需旧版 Android 输出或私有仓库，配套 A317r4 镜像可作为补充输入的替代来源。首次完整编译仍待验证。
 - [官方提交准备情况](https://github.com/dingdang66686/android_device_oplus_ossi/blob/lineage-24.0/docs/submission.md)列出了待解决项。移除 15 项相机及人脸相关输入后的版本只做了静态检查，尚未编译或刷机。
-- 默认图形组合是 Mali kbase r53p0 和 64 位 r49p1 用户态。Panfrost 另需 Mesa 输入，使用完整的 6,152 项私有清单。两种组合请使用不同的产品输出目录。
+- 默认图形组合是 Mali kbase r53p0 和 64 位 r49p1 用户态。Panfrost 另需 Mesa 输入，使用完整的 6,145 项私有清单。两种组合请使用不同的产品输出目录。
 
 ## 获取和检查源码
 
